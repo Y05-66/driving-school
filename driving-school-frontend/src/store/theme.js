@@ -1,18 +1,17 @@
 /**
- * @description 主题状态管理模块 (Pinia Store)
- * 管理系统的主题颜色风格切换功能
- * 预设了 6 种主题风格：靛蓝紫(默认)、海蓝、翠绿、暖橙、玫红、深邃黑
- * 每种主题定义了完整的设计 Token（主色、侧边栏、背景色等）
+ * @description 主题模式管理模块 (Pinia Store)
+ * 管理系统的主题明暗模式切换
+ * 支持 3 种模式：浅色、深色、跟随系统
+ * 每种模式定义了完整的设计 Token（主色、侧边栏、背景色等）
  * 切换主题时通过 CSS 自定义属性（CSS Variables）动态更新全站样式
  */
 
 import { defineStore } from 'pinia'
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
 
 /**
- * @description 预设主题配置表
- * 每个主题包含以下属性：
- * - name: 主题显示名称
+ * @description 浅色主题 - 默认明亮风格
+ * 包含以下设计 Token：
  * - primary / primaryLight: 主色及浅色变体（按钮、链接等强调色）
  * - sidebar: 侧边栏渐变背景
  * - sidebarText: 侧边栏菜单文字颜色
@@ -25,103 +24,50 @@ import { ref, watch } from 'vue'
  * - borderColor: 边框颜色
  * - isDark: 是否为暗色主题（影响 data-theme 属性，供其他组件判断）
  */
-const themes = {
-  // 靛蓝紫主题 - 默认主题，深蓝紫色系
-  default: {
-    name: '靛蓝紫',
-    primary: '#6366f1',
-    primaryLight: '#818cf8',
-    sidebar: 'linear-gradient(180deg, #0f172a 0%, #1e293b 100%)',
-    sidebarText: '#94a3b8',
-    sidebarActive: 'linear-gradient(135deg, #6366f1 0%, #818cf8 100%)',
-    headerBg: '#fff',
-    mainBg: '#f8fafc',
-    cardBg: '#fff',
-    textColor: '#1e293b',
-    textSecondary: '#64748b',
-    borderColor: '#f1f5f9',
-    isDark: false
-  },
-  // 海蓝主题 - 清新蓝色系
-  blue: {
-    name: '海蓝',
-    primary: '#3b82f6',
-    primaryLight: '#60a5fa',
-    sidebar: 'linear-gradient(180deg, #0c1929 0%, #1a365d 100%)',
-    sidebarText: '#93c5fd',
-    sidebarActive: 'linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%)',
-    headerBg: '#fff',
-    mainBg: '#f0f9ff',
-    cardBg: '#fff',
-    textColor: '#1e293b',
-    textSecondary: '#64748b',
-    borderColor: '#e0f2fe',
-    isDark: false
-  },
-  // 翠绿主题 - 自然绿色系
-  green: {
-    name: '翠绿',
-    primary: '#10b981',
-    primaryLight: '#34d399',
-    sidebar: 'linear-gradient(180deg, #052e16 0%, #14532d 100%)',
-    sidebarText: '#86efac',
-    sidebarActive: 'linear-gradient(135deg, #10b981 0%, #34d399 100%)',
-    headerBg: '#fff',
-    mainBg: '#f0fdf4',
-    cardBg: '#fff',
-    textColor: '#1e293b',
-    textSecondary: '#64748b',
-    borderColor: '#dcfce7',
-    isDark: false
-  },
-  // 暖橙主题 - 活力橙色系
-  orange: {
-    name: '暖橙',
-    primary: '#f59e0b',
-    primaryLight: '#fbbf24',
-    sidebar: 'linear-gradient(180deg, #451a03 0%, #78350f 100%)',
-    sidebarText: '#fcd34d',
-    sidebarActive: 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)',
-    headerBg: '#fff',
-    mainBg: '#fffbeb',
-    cardBg: '#fff',
-    textColor: '#1e293b',
-    textSecondary: '#64748b',
-    borderColor: '#fef3c7',
-    isDark: false
-  },
-  // 玫红主题 - 时尚玫红色系
-  rose: {
-    name: '玫红',
-    primary: '#f43f5e',
-    primaryLight: '#fb7185',
-    sidebar: 'linear-gradient(180deg, #4c0519 0%, #881337 100%)',
-    sidebarText: '#fda4af',
-    sidebarActive: 'linear-gradient(135deg, #f43f5e 0%, #fb7185 100%)',
-    headerBg: '#fff',
-    mainBg: '#fff1f2',
-    cardBg: '#fff',
-    textColor: '#1e293b',
-    textSecondary: '#64748b',
-    borderColor: '#ffe4e6',
-    isDark: false
-  },
-  // 深邃黑主题 - 暗色护眼模式
-  dark: {
-    name: '深邃黑',
-    primary: '#818cf8',
-    primaryLight: '#a5b4fc',
-    sidebar: 'linear-gradient(180deg, #0f0f1a 0%, #1a1a2e 100%)',
-    sidebarText: '#a5b4fc',
-    sidebarActive: 'linear-gradient(135deg, #6366f1 0%, #818cf8 100%)',
-    headerBg: '#1e1e2e',
-    mainBg: '#16161e',
-    cardBg: '#1e1e2e',
-    textColor: '#e2e8f0',
-    textSecondary: '#94a3b8',
-    borderColor: '#2d2d3f',
-    isDark: true
-  }
+const lightTheme = {
+  primary: '#6366f1',
+  primaryLight: '#818cf8',
+  sidebar: 'linear-gradient(180deg, #ffffff 0%, #f4f6fb 100%)',
+  sidebarText: '#334155',
+  sidebarActive: 'linear-gradient(135deg, #6366f1 0%, #818cf8 100%)',
+  headerBg: '#fff',
+  mainBg: '#f8fafc',
+  cardBg: '#fff',
+  textColor: '#1e293b',
+  textSecondary: '#64748b',
+  borderColor: '#f1f5f9',
+  isDark: false
+}
+
+/**
+ * @description 深色主题 - 暗色护眼风格
+ * 字段结构与浅色主题一致，仅风格为暗色系
+ */
+const darkTheme = {
+  primary: '#818cf8',
+  primaryLight: '#a5b4fc',
+  sidebar: 'linear-gradient(180deg, #12151f 0%, #1f2430 100%)',
+  sidebarText: '#a5b4fc',
+  sidebarActive: 'linear-gradient(135deg, #6366f1 0%, #818cf8 100%)',
+  headerBg: '#232a38',
+  mainBg: '#1b212e',
+  cardBg: '#232a38',
+  textColor: '#edf0f5',
+  textSecondary: '#a9b2c3',
+  borderColor: '#373e4e',
+  isDark: true
+}
+
+/**
+ * @description 主题模式配置表
+ * - light: 始终使用浅色
+ * - dark: 始终使用深色
+ * - system: 跟随操作系统明暗偏好自动切换，修改系统主题时页面自动同步
+ */
+const modes = {
+  light: { label: '浅色', theme: lightTheme },
+  dark: { label: '深色', theme: darkTheme },
+  system: { label: '跟随系统', theme: lightTheme, themes: [lightTheme, darkTheme] }
 }
 
 /**
@@ -130,26 +76,47 @@ const themes = {
  */
 export const useThemeStore = defineStore('theme', () => {
   /**
-   * @description 当前主题名称
-   * 初始化时从 localStorage 读取用户上次选择的主题
-   * 默认为 'default'（靛蓝紫主题）
+   * @description 当前主题模式名称
+   * 初始化时从 localStorage 读取用户上次选择的模式，默认为 'light'（浅色）
    */
-  const currentTheme = ref(localStorage.getItem('theme') || 'default')
+  const currentTheme = ref(localStorage.getItem('theme-mode') || 'light')
+
+  // 系统明暗偏好查询器，用于「跟随系统」模式
+  const media = window.matchMedia('(prefers-color-scheme: dark)')
+  let mediaListener = null
 
   /**
-   * @description 切换主题
-   * @param {string} name - 主题名称（对应 themes 对象的 key）
-   * 切换流程：验证主题有效性 -> 更新当前主题 -> 持久化存储 -> 应用主题样式
+   * @description 根据当前模式解析实际应用的主题配置
+   * - light / dark 模式固定返回对应主题
+   * - system 模式根据操作系统偏好返回浅色或深色主题
    */
-  function setTheme(name) {
-    // 如果主题名称无效，直接返回
-    if (!themes[name]) return
-    // 更新响应式状态
-    currentTheme.value = name
+  function resolveTheme() {
+    if (currentTheme.value === 'dark') return darkTheme
+    if (currentTheme.value === 'system') return media.matches ? darkTheme : lightTheme
+    return lightTheme
+  }
+
+  /**
+   * @description 切换主题模式
+   * @param {string} mode - 模式名称，对应 modes 对象的 key（light / dark / system）
+   * 切换流程：更新模式 -> 持久化存储 -> 维护系统偏好监听 -> 应用主题样式
+   */
+  function setTheme(mode) {
+    // 模式名称无效则直接返回
+    if (!modes[mode]) return
+    currentTheme.value = mode
     // 持久化到 localStorage，下次打开页面自动应用
-    localStorage.setItem('theme', name)
-    // 将主题配置应用到 DOM 的 CSS 自定义属性
-    applyTheme(themes[name])
+    localStorage.setItem('theme-mode', mode)
+    // 跟随系统模式下监听系统偏好变化，实现自动切换
+    if (mediaListener) {
+      media.removeEventListener('change', mediaListener)
+      mediaListener = null
+    }
+    if (mode === 'system') {
+      mediaListener = () => applyTheme(resolveTheme())
+      media.addEventListener('change', mediaListener)
+    }
+    applyTheme(resolveTheme())
   }
 
   /**
@@ -175,10 +142,12 @@ export const useThemeStore = defineStore('theme', () => {
     root.style.setProperty('--border-color', t.borderColor)
     // 设置 data-theme 属性，供 CSS 选择器判断是否为暗色模式
     root.setAttribute('data-theme', t.isDark ? 'dark' : 'light')
+    // 派发主题切换事件，供 ECharts 图表等 JS 渲染内容监听并重新计算颜色
+    window.dispatchEvent(new CustomEvent('theme-changed', { detail: { isDark: t.isDark } }))
   }
 
   // 模块加载时立即应用当前主题，确保页面首次渲染即为正确主题
-  applyTheme(themes[currentTheme.value] || themes.default)
+  setTheme(currentTheme.value)
 
-  return { currentTheme, themes, setTheme }
+  return { currentTheme, modes, setTheme }
 })

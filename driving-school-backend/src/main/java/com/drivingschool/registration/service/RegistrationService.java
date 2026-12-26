@@ -13,6 +13,7 @@ import com.drivingschool.student.service.StudentProgressService;
 import com.drivingschool.system.entity.SysUser;
 import com.drivingschool.system.service.SysUserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -93,7 +94,12 @@ public class RegistrationService extends ServiceImpl<RegistrationMapper, Registr
             throw new BusinessException("您已提交过报名申请，请等待审核");
         }
         registration.setStatus(0);
-        save(registration);
+        try {
+            save(registration);
+        } catch (org.springframework.dao.DuplicateKeyException e) {
+            // 唯一约束兜底：并发提交时同一手机号只保留一条待审核申请
+            throw new BusinessException("您已提交过报名申请，请等待审核");
+        }
         return registration;
     }
 
@@ -143,6 +149,7 @@ public class RegistrationService extends ServiceImpl<RegistrationMapper, Registr
      * @throws BusinessException 报名记录不存在、已审核、或身份证号无效时抛出
      */
     @Transactional(rollbackFor = Exception.class)
+    @CacheEvict(cacheNames = {"overview", "dashboard", "studentStats", "enrollmentTrend"}, allEntries = true)
     public void review(Long id, Long reviewerId, boolean approved, String reviewComment) {
         Registration reg = getById(id);
         if (reg == null) {

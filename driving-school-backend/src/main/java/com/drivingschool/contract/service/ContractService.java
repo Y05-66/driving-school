@@ -161,6 +161,7 @@ public class ContractService extends ServiceImpl<ContractMapper, Contract> {
      * 分页查询合同
      * <p>
      * 支持按学员ID、合同状态、关键词进行筛选。
+     * COACH 角色会传入其名下学员ID列表做行级过滤。
      * </p>
      *
      * @param page      当前页码（从1开始）
@@ -168,14 +169,23 @@ public class ContractService extends ServiceImpl<ContractMapper, Contract> {
      * @param studentId 学员ID（可选）
      * @param status    合同状态（可选）
      * @param keyword   搜索关键词（可选，匹配合同编号或标题）
+     * @param studentIds 可访问的学员ID列表（可选，用于COACH行级过滤；为空时视为无数据）
      * @return 分页结果
      */
-    public Page<Contract> page(long page, long size, Long studentId, Integer status, String keyword) {
+    public Page<Contract> page(long page, long size, Long studentId, Integer status, String keyword, java.util.List<Long> studentIds) {
         Page<Contract> pageParam = new Page<>(page, size);
         LambdaQueryWrapper<Contract> wrapper = new LambdaQueryWrapper<>();
 
-        // 按学员ID筛选
-        if (studentId != null) {
+        // COACH 名下学员行级过滤：指定了列表时仅能查看列表内的学员
+        if (studentIds != null) {
+            if (studentIds.isEmpty()) {
+                // 名下无学员，强制查询结果为空
+                wrapper.eq(Contract::getStudentId, -1L);
+            } else {
+                wrapper.in(Contract::getStudentId, studentIds);
+            }
+        } else if (studentId != null) {
+            // 按学员ID筛选
             wrapper.eq(Contract::getStudentId, studentId);
         }
 
@@ -195,6 +205,13 @@ public class ContractService extends ServiceImpl<ContractMapper, Contract> {
         wrapper.orderByDesc(Contract::getCreateTime);
 
         return this.page(pageParam, wrapper);
+    }
+
+    /**
+     * 分页查询合同（不带行级过滤，供 STAFF/ADMIN/STUDENT 使用）
+     */
+    public Page<Contract> page(long page, long size, Long studentId, Integer status, String keyword) {
+        return page(page, size, studentId, status, keyword, null);
     }
 
     /**

@@ -33,6 +33,7 @@
       <div class="search-bar">
         <!-- 学员ID搜索输入框 -->
         <el-input
+          v-if="role !== 'STUDENT'"
           v-model="query.studentId"
           placeholder="搜索学员ID"
           clearable
@@ -65,7 +66,7 @@
           </template>
         </el-table-column>
         <!-- 学员ID列 -->
-        <el-table-column prop="studentId" label="学员ID" width="180" show-overflow-tooltip />
+        <el-table-column prop="studentId" label="学员ID" width="180" show-overflow-tooltip v-if="role !== 'STUDENT'" />
         <!-- 合同标题列 -->
         <el-table-column prop="title" label="标题" min-width="180" show-overflow-tooltip />
         <!-- 金额列：加粗显示，带人民币符号 -->
@@ -88,30 +89,32 @@
             {{ row.signTime || '-' }}
           </template>
         </el-table-column>
-        <!-- 操作列：签署按钮（待签状态时显示） -->
-        <el-table-column label="操作" width="120" fixed="right">
+        <!-- 操作列：详情、下载、签署按钮 -->
+        <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
+            <!-- 详情按钮：查看合同完整内容 -->
+            <el-button link type="primary" size="small" @click="handleDetail(row)">详情</el-button>
+            <!-- 下载按钮：下载合同文件 -->
+            <el-button link type="success" size="small" @click="handleDownload(row)">下载</el-button>
             <!-- 签署按钮：仅待签状态可见，学员角色或管理员均可签署 -->
             <el-button
               link
-              type="primary"
+              type="warning"
               size="small"
               @click="handleSign(row)"
-              v-if="row.status === 0"
+              v-if="row.status === 0 && ['ADMIN', 'STAFF', 'STUDENT'].includes(role)"
             >签署</el-button>
             <!-- 已签/作废状态提示 -->
             <el-button
               link
-              type="info"
+              type="success"
               size="small"
-              disabled
               v-if="row.status === 1"
             >已签署</el-button>
             <el-button
               link
               type="info"
               size="small"
-              disabled
               v-if="row.status === 2"
             >已作废</el-button>
           </template>
@@ -130,6 +133,28 @@
         />
       </div>
     </el-card>
+
+    <!-- ==================== 合同详情对话框 ==================== -->
+    <el-dialog v-model="detailVisible" title="合同详情" width="640" destroy-on-close>
+      <template v-if="detailData">
+        <el-descriptions :column="1" border>
+          <el-descriptions-item label="合同编号">{{ detailData.contractNo || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="合同标题">{{ detailData.title || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="学员ID" v-if="role !== 'STUDENT'">{{ detailData.studentId || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="金额">¥{{ detailData.amount || 0 }}</el-descriptions-item>
+          <el-descriptions-item label="报名类型">{{ detailData.applyType || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="状态">
+            <el-tag :type="statusColor(detailData.status)" size="small" effect="light" round>
+              {{ statusText(detailData.status) }}
+            </el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="签署时间">{{ detailData.signedTime || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="创建时间">{{ detailData.createTime || '-' }}</el-descriptions-item>
+        </el-descriptions>
+        <div class="detail-content-title">合同内容</div>
+        <div class="detail-content">{{ detailData.content || '暂无内容' }}</div>
+      </template>
+    </el-dialog>
 
     <!-- ==================== 创建合同对话框 ==================== -->
     <el-dialog v-model="addVisible" title="创建合同" width="580" destroy-on-close>
@@ -204,6 +229,12 @@ const tableData = ref([])
 const total = ref(0)
 /** 查询参数：学员ID、状态筛选、页码、每页条数 */
 const query = reactive({ studentId: '', status: null, pageNum: 1, pageSize: 10 })
+
+// ========== 合同详情状态 ==========
+/** 控制合同详情对话框的显示/隐藏 */
+const detailVisible = ref(false)
+/** 合同详情数据，用于详情对话框展示 */
+const detailData = ref(null)
 
 // ========== 创建合同表单状态 ==========
 /** 控制创建合同对话框的显示/隐藏 */
@@ -337,6 +368,44 @@ const handleSign = async (row) => {
   }
 }
 
+/**
+ * 查看合同详情
+ * 调用详情接口获取合同完整内容并在对话框中展示
+ * @param {Object} row - 当前合同行数据
+ */
+const handleDetail = async (row) => {
+  try {
+    const res = await get(`/contracts/${row.id}`)
+    detailData.value = res.data || {}
+    detailVisible.value = true
+  } catch {
+    // 请求失败由拦截器统一提示
+  }
+}
+
+/**
+ * 下载合同
+ * 调用下载接口获取合同 HTML 文件并触发浏览器下载
+ * @param {Object} row - 当前合同行数据
+ */
+const handleDownload = async (row) => {
+  try {
+    const res = await get(`/contracts/${row.id}/download`, { responseType: 'blob' })
+    const blob = new Blob([res], { type: 'text/html;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = (row.contractNo || `contract-${row.id}`) + '.html'
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    ElMessage.success('合同下载成功')
+  } catch {
+    // 请求失败由拦截器统一提示
+  }
+}
+
 // ========== 生命周期 ==========
 /** 组件挂载后自动加载合同列表数据 */
 onMounted(fetchData)
@@ -374,7 +443,7 @@ onMounted(fetchData)
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 
 /* 搜索栏布局：水平排列筛选项，支持换行 */
@@ -395,13 +464,13 @@ onMounted(fetchData)
 .contract-no {
   font-family: monospace;
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-placeholder, #64748b);
 }
 
 /* 金额文字样式：加粗显示 */
 .amount-text {
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 
 /* 分页栏布局：总数和分页按钮左右对齐 */
@@ -412,9 +481,30 @@ onMounted(fetchData)
   margin-top: 16px;
 }
 
+/* 合同内容标题样式 */
+.detail-content-title {
+  margin-top: 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-color, #1e293b);
+}
+
+/* 合同内容正文样式：保留换行与空格 */
+.detail-content {
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 8px;
+  background: var(--fill-light, #f8fafc);
+  font-size: 13px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
 /* 总记录数文字样式 */
 .total-text {
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
 }
 </style>

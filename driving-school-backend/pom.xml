@@ -87,6 +87,12 @@
             <version>${springdoc.version}</version>
         </dependency>
 
+        <!-- Actuator 生产监控（健康检查端点） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
         <!-- Hutool -->
         <dependency>
             <groupId>cn.hutool</groupId>

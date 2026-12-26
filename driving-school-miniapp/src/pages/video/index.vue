@@ -3,7 +3,7 @@
   功能：按科目和分类浏览教学视频
 -->
 <template>
-  <view class="page">
+  <view class="page" :class="themeStore.themeClass">
     <view class="nav-bar" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="nav-content">
         <text class="nav-title">视频教学</text>
@@ -69,6 +69,8 @@
 </template>
 
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref, onMounted } from 'vue'
 import { get } from '../../utils/request'
 
@@ -167,45 +169,45 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.page { min-height: 100vh; background: #f5f7fa; }
-.nav-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: linear-gradient(135deg, #4A7DFF, #6B9BFF); }
+.page { min-height: 100vh; background: var(--bg-page); }
+.nav-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: linear-gradient(135deg, var(--primary), var(--primary-light)); }
 .nav-content { height: 44px; display: flex; align-items: center; justify-content: center; }
-.nav-title { font-size: 34rpx; font-weight: 700; color: #fff; }
+.nav-title { font-size: 34rpx; font-weight: 700; color: var(--text-inverse); }
 .scroll-area { height: 100vh; }
 
 /* 科目切换 */
 .subject-tabs { display: flex; gap: 20rpx; padding: 20rpx 30rpx; }
-.tab-item { flex: 1; height: 72rpx; line-height: 72rpx; text-align: center; background: #fff; border-radius: 16rpx; border: 3rpx solid transparent; }
-.tab-item.active { border-color: #4A7DFF; background: #F0F4FF; }
-.tab-text { font-size: 28rpx; font-weight: 600; color: #333; }
-.tab-item.active .tab-text { color: #4A7DFF; }
+.tab-item { flex: 1; height: 72rpx; line-height: 72rpx; text-align: center; background: var(--bg-card); border-radius: 16rpx; border: 3rpx solid transparent; }
+.tab-item.active { border-color: var(--primary); background: var(--primary-bg); }
+.tab-text { font-size: 28rpx; font-weight: 600; color: var(--text-primary); }
+.tab-item.active .tab-text { color: var(--primary); }
 
 /* 分类筛选 */
 .category-scroll { padding: 0 30rpx; white-space: nowrap; margin-bottom: 20rpx; }
 .category-list { display: inline-flex; gap: 12rpx; }
-.category-item { padding: 10rpx 24rpx; background: #fff; border-radius: 20rpx; }
-.category-item.active { background: #4A7DFF; }
-.category-text { font-size: 24rpx; color: #666; }
-.category-item.active .category-text { color: #fff; }
+.category-item { padding: 10rpx 24rpx; background: var(--bg-card); border-radius: 20rpx; }
+.category-item.active { background: var(--primary); }
+.category-text { font-size: 24rpx; color: var(--text-secondary); }
+.category-item.active .category-text { color: var(--text-inverse); }
 
 /* 视频列表 */
 .video-list { padding: 0 30rpx; }
 .empty { text-align: center; padding: 80rpx 0; }
 .empty-icon { font-size: 60rpx; display: block; margin-bottom: 12rpx; }
-.empty-text { font-size: 26rpx; color: #999; }
+.empty-text { font-size: 26rpx; color: var(--text-muted); }
 
-.video-card { background: #fff; border-radius: 20rpx; overflow: hidden; margin-bottom: 20rpx; box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.04); }
+.video-card { background: var(--bg-card); border-radius: 20rpx; overflow: hidden; margin-bottom: 20rpx; box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.04); }
 .video-cover { position: relative; height: 320rpx; background: #000; }
 .cover-img { width: 100%; height: 100%; }
 .cover-default { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #1a1a2e, #2d2d44); }
 .cover-emoji { font-size: 80rpx; }
 .play-icon { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 80rpx; height: 80rpx; background: rgba(255,255,255,0.3); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-.play-emoji { font-size: 36rpx; color: #fff; }
+.play-emoji { font-size: 36rpx; color: var(--text-inverse); }
 .duration-badge { position: absolute; bottom: 12rpx; right: 12rpx; background: rgba(0,0,0,0.6); padding: 4rpx 12rpx; border-radius: 8rpx; }
-.duration-text { font-size: 22rpx; color: #fff; }
+.duration-text { font-size: 22rpx; color: var(--text-inverse); }
 .video-info { padding: 20rpx; }
-.video-title { display: block; font-size: 28rpx; font-weight: 600; color: #1a1a2e; margin-bottom: 8rpx; }
+.video-title { display: block; font-size: 28rpx; font-weight: 600; color: var(--text-primary); margin-bottom: 8rpx; }
 .video-meta { display: flex; gap: 16rpx; }
-.meta-category { font-size: 22rpx; color: #4A7DFF; background: #F0F4FF; padding: 4rpx 12rpx; border-radius: 8rpx; }
-.meta-views { font-size: 22rpx; color: #999; }
+.meta-category { font-size: 22rpx; color: var(--primary); background: var(--primary-bg); padding: 4rpx 12rpx; border-radius: 8rpx; }
+.meta-views { font-size: 22rpx; color: var(--text-muted); }
 </style>

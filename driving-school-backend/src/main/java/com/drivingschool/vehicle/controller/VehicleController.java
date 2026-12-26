@@ -59,6 +59,7 @@ public class VehicleController {
      */
     @Operation(summary = "车辆列表")
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     public R<PageResult<Vehicle>> list(VehicleQueryDTO query) {
         // 构建分页对象
         Page<Vehicle> page = new Page<>(query.getPageNum(), query.getPageSize());
@@ -81,6 +82,7 @@ public class VehicleController {
      */
     @Operation(summary = "车辆详情")
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     public R<Vehicle> detail(@PathVariable Long id) {
         Vehicle vehicle = vehicleService.getById(id);
         if (vehicle == null) {
@@ -180,6 +182,7 @@ public class VehicleController {
      */
     @Operation(summary = "可用车辆查询")
     @GetMapping("/available")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     public R<List<Vehicle>> available(@RequestParam(required = false) String carType) {
         return R.ok(vehicleService.getAvailable(carType));
     }
@@ -218,6 +221,7 @@ public class VehicleController {
      */
     @Operation(summary = "车辆维修保养记录")
     @GetMapping("/{vehicleId}/maintenance")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     public R<List<VehicleMaintenance>> maintenanceList(@PathVariable Long vehicleId) {
         return R.ok(vehicleMaintenanceService.getByVehicleId(vehicleId));
     }

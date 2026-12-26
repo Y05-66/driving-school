@@ -4,7 +4,7 @@
   - 教练端：查看预约列表、确认/完成预约
 -->
 <template>
-  <view class="page">
+  <view class="page" :class="themeStore.themeClass">
     <view class="nav-bar" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="nav-content">
         <text class="nav-title">预约练车</text>
@@ -119,6 +119,8 @@
 </template>
 
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref, computed, onMounted, watch } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { useUserStore } from '../../store/user'
@@ -328,109 +330,109 @@ onShow(async () => {
 </script>
 
 <style scoped>
-.page { min-height: 100vh; background: #f5f7fa; }
-.nav-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: linear-gradient(135deg, #4A7DFF, #6B9BFF); }
+.page { min-height: 100vh; background: var(--bg-page); }
+.nav-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: linear-gradient(135deg, var(--primary), var(--primary-light)); }
 .nav-content { height: 44px; display: flex; align-items: center; justify-content: center; }
-.nav-title { font-size: 34rpx; font-weight: 700; color: #fff; }
+.nav-title { font-size: 34rpx; font-weight: 700; color: var(--text-inverse); }
 .scroll-area { height: 100vh; }
 
 .date-section { padding: 30rpx 30rpx 0; }
 .section { padding: 30rpx; }
 .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20rpx; }
-.section-title { font-size: 28rpx; font-weight: 700; color: #1a1a2e; margin-bottom: 20rpx; }
-.section-more { font-size: 24rpx; color: #4A7DFF; }
+.section-title { font-size: 28rpx; font-weight: 700; color: var(--text-primary); margin-bottom: 20rpx; }
+.section-more { font-size: 24rpx; color: var(--primary); }
 
 /* 日期选择 */
 .date-scroll { white-space: nowrap; }
 .date-list { display: inline-flex; gap: 16rpx; }
 .date-item {
-  width: 100rpx; padding: 16rpx 0; background: #fff; border-radius: 16rpx;
+  width: 100rpx; padding: 16rpx 0; background: var(--bg-card); border-radius: 16rpx;
   text-align: center; border: 3rpx solid transparent;
   box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04);
 }
-.date-item.active { border-color: #4A7DFF; background: #F0F4FF; }
-.date-week { display: block; font-size: 22rpx; color: #999; }
-.date-day { display: block; font-size: 32rpx; font-weight: 700; color: #1a1a2e; margin-top: 4rpx; }
-.date-item.active .date-week { color: #4A7DFF; }
-.date-item.active .date-day { color: #4A7DFF; }
+.date-item.active { border-color: var(--primary); background: var(--primary-bg); }
+.date-week { display: block; font-size: 22rpx; color: var(--text-muted); }
+.date-day { display: block; font-size: 32rpx; font-weight: 700; color: var(--text-primary); margin-top: 4rpx; }
+.date-item.active .date-week { color: var(--primary); }
+.date-item.active .date-day { color: var(--primary); }
 
 /* 教练选择 */
 .coach-scroll { white-space: nowrap; }
 .coach-list { display: inline-flex; gap: 20rpx; }
 .coach-card {
-  width: 160rpx; padding: 24rpx 16rpx; background: #fff; border-radius: 20rpx;
+  width: 160rpx; padding: 24rpx 16rpx; background: var(--bg-card); border-radius: 20rpx;
   text-align: center; border: 3rpx solid transparent;
   box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.04);
 }
-.coach-card.active { border-color: #4A7DFF; background: #F0F4FF; }
+.coach-card.active { border-color: var(--primary); background: var(--primary-bg); }
 .coach-avatar {
-  width: 80rpx; height: 80rpx; border-radius: 50%; background: #4A7DFF;
+  width: 80rpx; height: 80rpx; border-radius: 50%; background: var(--primary);
   display: flex; align-items: center; justify-content: center; margin: 0 auto 12rpx;
 }
-.coach-letter { font-size: 32rpx; font-weight: 700; color: #fff; }
-.coach-name { display: block; font-size: 26rpx; font-weight: 600; color: #1a1a2e; }
+.coach-letter { font-size: 32rpx; font-weight: 700; color: var(--text-inverse); }
+.coach-name { display: block; font-size: 26rpx; font-weight: 600; color: var(--text-primary); }
 .coach-rating { display: flex; align-items: center; justify-content: center; gap: 4rpx; margin-top: 6rpx; }
-.rating-star { font-size: 20rpx; color: #FFD93D; }
-.rating-num { font-size: 22rpx; color: #999; }
+.rating-star { font-size: 20rpx; color: var(--warning); }
+.rating-num { font-size: 22rpx; color: var(--text-muted); }
 
 /* 时段选择 */
 .slot-grid { display: flex; flex-wrap: wrap; gap: 16rpx; }
 .slot-item {
-  width: calc(33.33% - 11rpx); padding: 20rpx; background: #fff; border-radius: 16rpx;
+  width: calc(33.33% - 11rpx); padding: 20rpx; background: var(--bg-card); border-radius: 16rpx;
   text-align: center; border: 3rpx solid transparent;
   box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04);
 }
-.slot-item.active { border-color: #4A7DFF; background: #F0F4FF; }
+.slot-item.active { border-color: var(--primary); background: var(--primary-bg); }
 .slot-item.disabled { opacity: 0.5; }
-.slot-time { display: block; font-size: 26rpx; font-weight: 600; color: #1a1a2e; }
-.slot-status { display: block; font-size: 20rpx; color: #999; margin-top: 4rpx; }
-.slot-item.active .slot-time { color: #4A7DFF; }
-.slot-item.active .slot-status { color: #4A7DFF; }
+.slot-time { display: block; font-size: 26rpx; font-weight: 600; color: var(--text-primary); }
+.slot-status { display: block; font-size: 20rpx; color: var(--text-muted); margin-top: 4rpx; }
+.slot-item.active .slot-time { color: var(--primary); }
+.slot-item.active .slot-status { color: var(--primary); }
 
 .empty-slot, .empty-booking { text-align: center; padding: 40rpx 0; }
 .empty-icon { font-size: 60rpx; display: block; margin-bottom: 12rpx; }
-.empty-text { font-size: 26rpx; color: #999; }
+.empty-text { font-size: 26rpx; color: var(--text-muted); }
 
 .action-section { padding: 0 30rpx 30rpx; }
 .btn-book {
   width: 100%; height: 88rpx; line-height: 88rpx;
-  background: linear-gradient(135deg, #4A7DFF, #6B9BFF);
-  color: #fff; font-size: 30rpx; font-weight: 600;
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
+  color: var(--text-inverse); font-size: 30rpx; font-weight: 600;
   border-radius: 24rpx; border: none;
 }
 
 /* 我的预约 */
 .booking-list { display: flex; flex-direction: column; gap: 16rpx; }
 .booking-card {
-  background: #fff; border-radius: 20rpx; padding: 24rpx;
+  background: var(--bg-card); border-radius: 20rpx; padding: 24rpx;
   display: flex; align-items: center; gap: 20rpx;
   box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.04);
 }
 .booking-date { width: 100rpx; text-align: center; }
-.booking-day { font-size: 28rpx; font-weight: 700; color: #4A7DFF; }
+.booking-day { font-size: 28rpx; font-weight: 700; color: var(--primary); }
 .booking-info { flex: 1; }
-.booking-time { display: block; font-size: 28rpx; font-weight: 600; color: #1a1a2e; }
-.booking-coach { display: block; font-size: 22rpx; color: #999; margin-top: 6rpx; }
+.booking-time { display: block; font-size: 28rpx; font-weight: 600; color: var(--text-primary); }
+.booking-coach { display: block; font-size: 22rpx; color: var(--text-muted); margin-top: 6rpx; }
 .booking-status { padding: 6rpx 16rpx; border-radius: 16rpx; }
-.booking-status.status-0 { background: #E8F0FE; }
-.booking-status.status-0 .status-text { color: #4A7DFF; }
-.booking-status.status-1 { background: #E8F5E9; }
-.booking-status.status-1 .status-text { color: #4CAF50; }
-.booking-status.status-3 { background: #F5F5F5; }
-.booking-status.status-3 .status-text { color: #999; }
+.booking-status.status-0 { background: var(--primary-bg); }
+.booking-status.status-0 .status-text { color: var(--primary); }
+.booking-status.status-1 { background: var(--success-bg); }
+.booking-status.status-1 .status-text { color: var(--success); }
+.booking-status.status-3 { background: var(--bg-muted); }
+.booking-status.status-3 .status-text { color: var(--text-muted); }
 .status-text { font-size: 22rpx; font-weight: 600; }
 
 /* 教练端提示 */
 .coach-notice {
-  margin: 60rpx 30rpx; background: #fff; border-radius: 24rpx;
+  margin: 60rpx 30rpx; background: var(--bg-card); border-radius: 24rpx;
   padding: 60rpx 40rpx; text-align: center;
   box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.04);
 }
 .coach-notice .notice-icon { font-size: 80rpx; display: block; margin-bottom: 20rpx; }
-.coach-notice .notice-title { display: block; font-size: 36rpx; font-weight: 700; color: #1a1a2e; margin-bottom: 12rpx; }
-.coach-notice .notice-desc { display: block; font-size: 26rpx; color: #999; margin-bottom: 30rpx; }
+.coach-notice .notice-title { display: block; font-size: 36rpx; font-weight: 700; color: var(--text-primary); margin-bottom: 12rpx; }
+.coach-notice .notice-desc { display: block; font-size: 26rpx; color: var(--text-muted); margin-bottom: 30rpx; }
 .btn-go-lessons {
-  background: linear-gradient(135deg, #4A7DFF, #6B9BFF); color: #fff; border: none;
+  background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: var(--text-inverse); border: none;
   border-radius: 24rpx; font-size: 28rpx; font-weight: 600; height: 80rpx; line-height: 80rpx;
   padding: 0 48rpx;
 }

@@ -5,7 +5,7 @@
   - 全部已读
 -->
 <template>
-  <view class="page">
+  <view class="page" :class="themeStore.themeClass">
     <view class="nav-bar" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="nav-content">
         <text class="nav-title">消息</text>
@@ -49,6 +49,8 @@
 </template>
 
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref, onMounted } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { useUserStore } from '../../store/user'
@@ -164,41 +166,41 @@ onShow(async () => {
 </script>
 
 <style scoped>
-.page { min-height: 100vh; background: #f5f7fa; }
-.nav-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: linear-gradient(135deg, #4A7DFF, #6B9BFF); }
+.page { min-height: 100vh; background: var(--bg-page); }
+.nav-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: linear-gradient(135deg, var(--primary), var(--primary-light)); }
 .nav-content { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 30rpx; }
-.nav-title { font-size: 34rpx; font-weight: 700; color: #fff; }
+.nav-title { font-size: 34rpx; font-weight: 700; color: var(--text-inverse); }
 .read-all { font-size: 24rpx; color: rgba(255,255,255,0.8); }
 .scroll-area { height: 100vh; }
 
 .empty { text-align: center; padding: 120rpx 0; }
 .empty-icon { font-size: 80rpx; display: block; margin-bottom: 16rpx; }
-.empty-text { font-size: 28rpx; color: #999; }
+.empty-text { font-size: 28rpx; color: var(--text-muted); }
 
 .msg-list { padding: 20rpx 30rpx; }
 .msg-card {
-  background: #fff; border-radius: 20rpx; padding: 24rpx;
+  background: var(--bg-card); border-radius: 20rpx; padding: 24rpx;
   display: flex; align-items: flex-start; gap: 20rpx;
   margin-bottom: 16rpx; position: relative;
   box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.04);
 }
-.msg-card.unread { background: #F8FAFF; }
-.msg-dot { position: absolute; top: 20rpx; left: 12rpx; width: 12rpx; height: 12rpx; border-radius: 50%; background: #FF4757; }
+.msg-card.unread { background: var(--primary-bg); }
+.msg-dot { position: absolute; top: 20rpx; left: 12rpx; width: 12rpx; height: 12rpx; border-radius: 50%; background: var(--danger); }
 .msg-icon-wrap {
   width: 72rpx; height: 72rpx; border-radius: 20rpx;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
-.type-1 { background: #E8F0FE; }
-.type-2 { background: #E8F5E9; }
-.type-3 { background: #FFF3E0; }
-.type-4 { background: #FCE4EC; }
-.type-5 { background: #F3E5F5; }
+.type-1 { background: var(--primary-bg); }
+.type-2 { background: var(--success-bg); }
+.type-3 { background: var(--warning-bg); }
+.type-4 { background: var(--danger-bg); }
+.type-5 { background: var(--indigo-bg); }
 .msg-icon-emoji { font-size: 32rpx; }
 .msg-content { flex: 1; min-width: 0; }
-.msg-title { display: block; font-size: 28rpx; font-weight: 600; color: #1a1a2e; }
-.msg-body { display: block; font-size: 24rpx; color: #666; margin-top: 8rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.msg-time { display: block; font-size: 22rpx; color: #bbb; margin-top: 8rpx; }
+.msg-title { display: block; font-size: 28rpx; font-weight: 600; color: var(--text-primary); }
+.msg-body { display: block; font-size: 24rpx; color: var(--text-secondary); margin-top: 8rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msg-time { display: block; font-size: 22rpx; color: var(--text-muted); margin-top: 8rpx; }
 
 .loading-tip, .no-more { text-align: center; padding: 20rpx 0; }
-.loading-text, .no-more-text { font-size: 24rpx; color: #ccc; }
+.loading-text, .no-more-text { font-size: 24rpx; color: var(--text-muted); }
 </style>

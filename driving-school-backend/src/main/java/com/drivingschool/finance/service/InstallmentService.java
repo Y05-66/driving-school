@@ -4,10 +4,14 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.drivingschool.common.exception.BusinessException;
+import com.drivingschool.contract.entity.Contract;
+import com.drivingschool.contract.mapper.ContractMapper;
 import com.drivingschool.finance.entity.InstallmentDetail;
 import com.drivingschool.finance.entity.InstallmentPlan;
 import com.drivingschool.finance.mapper.InstallmentDetailMapper;
 import com.drivingschool.finance.mapper.InstallmentPlanMapper;
+import com.drivingschool.student.entity.Student;
+import com.drivingschool.student.mapper.StudentMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,7 +20,13 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * 分期付款服务类
@@ -32,6 +42,10 @@ public class InstallmentService extends ServiceImpl<InstallmentPlanMapper, Insta
     private final InstallmentPlanMapper planMapper;
     /** 分期明细Mapper，用于查询和更新每期明细 */
     private final InstallmentDetailMapper detailMapper;
+    /** 学员Mapper，用于填充分期计划中的学员姓名 */
+    private final StudentMapper studentMapper;
+    /** 合同Mapper，用于填充分期计划中的合同编号 */
+    private final ContractMapper contractMapper;
 
     /**
      * 创建分期计划
@@ -97,7 +111,9 @@ public class InstallmentService extends ServiceImpl<InstallmentPlanMapper, Insta
         LambdaQueryWrapper<InstallmentPlan> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(InstallmentPlan::getStudentId, studentId)
                .orderByDesc(InstallmentPlan::getCreateTime);
-        return planMapper.selectList(wrapper);
+        List<InstallmentPlan> list = planMapper.selectList(wrapper);
+        fillPlanInfo(list);
+        return list;
     }
 
     /**
@@ -114,7 +130,51 @@ public class InstallmentService extends ServiceImpl<InstallmentPlanMapper, Insta
             wrapper.eq(InstallmentPlan::getStatus, status);
         }
         wrapper.orderByDesc(InstallmentPlan::getCreateTime);
-        return planMapper.selectPage(page, wrapper);
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<InstallmentPlan> result =
+                planMapper.selectPage(page, wrapper);
+        fillPlanInfo(result.getRecords());
+        return result;
+    }
+
+    /**
+     * 填充分期计划中的展示字段：学员姓名、合同编号、计划编号和期数冗余字段。
+     * 前端展示使用 studentName/contractNo/planNo/paidPeriods/totalPeriods 字段。
+     *
+     * @param list 分期计划列表
+     */
+    private void fillPlanInfo(List<InstallmentPlan> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        // 批量查询学员姓名
+        Set<Long> studentIds = list.stream()
+                .map(InstallmentPlan::getStudentId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, String> studentNameMap = Collections.emptyMap();
+        if (!studentIds.isEmpty()) {
+            studentNameMap = studentMapper.selectBatchIds(studentIds).stream()
+                    .collect(Collectors.toMap(Student::getId, Student::getName, (a, b) -> a));
+        }
+        // 批量查询合同编号
+        Set<Long> contractIds = list.stream()
+                .map(InstallmentPlan::getContractId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, String> contractNoMap = Collections.emptyMap();
+        if (!contractIds.isEmpty()) {
+            contractNoMap = contractMapper.selectBatchIds(contractIds).stream()
+                    .collect(Collectors.toMap(Contract::getId, Contract::getContractNo, (a, b) -> a));
+        }
+        for (InstallmentPlan plan : list) {
+            plan.setStudentName(studentNameMap.get(plan.getStudentId()));
+            plan.setContractNo(contractNoMap.get(plan.getContractId()));
+            // 期数冗余字段
+            plan.setPaidPeriods(plan.getPaidInstallments());
+            plan.setTotalPeriods(plan.getInstallments());
+            // 计划编号：数据库没有 plan_no 列，直接使用 ID 展示
+            plan.setPlanNo(String.valueOf(plan.getId()));
+        }
     }
 
     /**

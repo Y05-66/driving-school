@@ -2,6 +2,7 @@ package com.drivingschool.student.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.drivingschool.coach.entity.Coach;
+import com.drivingschool.coach.service.CoachService;
 import com.drivingschool.coach.service.CoachStudentService;
 import com.drivingschool.common.exception.BusinessException;
 import com.drivingschool.common.result.PageResult;
@@ -60,6 +61,53 @@ public class StudentController {
     /** 教练-学员关联服务，用于查询学员的教练分配信息 */
     private final CoachStudentService coachStudentService;
 
+    /** 教练服务，用于查询当前登录教练的教师信息 */
+    private final CoachService coachService;
+
+    /**
+     * 获取当前教练名下的学员ID白名单
+     * <p>
+     * 教练角色进行数据行级过滤时使用：仅能查看/统计分配给自己（有效分配状态）的学员。
+     * 管理员与前台返回null表示不加过滤。
+     * </p>
+     *
+     * @param authentication Spring Security认证对象，包含当前用户身份和角色信息
+     * @return 学员ID列表，管理员/前台返回null，教练无名下学员时返回空列表
+     */
+    private List<Long> resolveStudentIdsByRole(Authentication authentication) {
+        String role = authentication.getAuthorities().iterator().next().getAuthority();
+        if ("ROLE_COACH".equals(role)) {
+            Long userId = (Long) authentication.getPrincipal();
+            Coach coach = coachService.getByUserId(userId);
+            if (coach == null) {
+                return List.of();
+            }
+            return coachStudentService.getStudentIdsByCoachId(coach.getId());
+        }
+        return null;
+    }
+
+    /**
+     * 校验教练是否有权操作指定学员
+     * <p>
+     * 教练角色仅能访问分配给自己学员的数据，防止通过直接URL越权访问其他学员。
+     * </p>
+     *
+     * @param authentication Spring Security认证对象
+     * @param studentId      目标学员ID
+     * @throws BusinessException 教练无权访问该学员时抛出
+     */
+    private void checkCoachStudentAccess(Authentication authentication, Long studentId) {
+        String role = authentication.getAuthorities().iterator().next().getAuthority();
+        if ("ROLE_COACH".equals(role)) {
+            Long userId = (Long) authentication.getPrincipal();
+            Coach coach = coachService.getByUserId(userId);
+            if (coach == null || !coachStudentService.getStudentIdsByCoachId(coach.getId()).contains(studentId)) {
+                throw new BusinessException("无权访问该学员");
+            }
+        }
+    }
+
     /**
      * 获取当前登录学员信息接口
      * <p>
@@ -97,7 +145,8 @@ public class StudentController {
     @Operation(summary = "学员的教练")
     @GetMapping("/{id}/coach")
     @PreAuthorize("hasAnyRole('ADMIN','STAFF','COACH')")
-    public R<Coach> getCoach(@PathVariable Long id) {
+    public R<Coach> getCoach(@PathVariable Long id, Authentication authentication) {
+        checkCoachStudentAccess(authentication, id);
         return R.ok(lessonService.getCoachByStudentId(id));
     }
 
@@ -116,7 +165,8 @@ public class StudentController {
     @Operation(summary = "学员的所有教练（按分配）")
     @GetMapping("/{id}/coaches")
     @PreAuthorize("hasAnyRole('ADMIN','STAFF','COACH')")
-    public R<List<Coach>> getCoaches(@PathVariable Long id) {
+    public R<List<Coach>> getCoaches(@PathVariable Long id, Authentication authentication) {
+        checkCoachStudentAccess(authentication, id);
         return R.ok(coachStudentService.getCoachesByStudentId(id));
     }
 
@@ -151,13 +201,13 @@ public class StudentController {
      *
      * @return 统计数据Map：total（总数）、pending（待审核）、studying（在学）、graduated（已结业）、withdrawn（已退学）
      * @summary 学员统计
-     * @权限要求 管理员（ADMIN）、前台（STAFF）
+     * @权限要求 管理员（ADMIN）、前台（STAFF）、教练（COACH）
      */
     @Operation(summary = "学员统计")
     @GetMapping("/stats")
-    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
-    public R<Map<String, Long>> stats() {
-        return R.ok(studentService.getStats());
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF','COACH')")
+    public R<Map<String, Long>> stats(Authentication authentication) {
+        return R.ok(studentService.getStats(resolveStudentIdsByRole(authentication)));
     }
 
     /**
@@ -169,17 +219,19 @@ public class StudentController {
      * @param query 查询条件DTO，包含姓名、身份证号、手机号、状态、报考类型及分页参数
      * @return 分页后的学员列表（PageResult格式）
      * @summary 查询学员列表
-     * @权限要求 管理员（ADMIN）、前台（STAFF）
+     * @权限要求 管理员（ADMIN）、前台（STAFF）、教练（COACH）
      */
     @Operation(summary = "学员列表")
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
-    public R<PageResult<Student>> list(StudentQueryDTO query) {
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF','COACH')")
+    public R<PageResult<Student>> list(StudentQueryDTO query, Authentication authentication) {
+        // 教练角色仅能查看自己名下学员
+        List<Long> studentIds = resolveStudentIdsByRole(authentication);
         // 构建分页对象
         Page<Student> page = new Page<>(query.getPageNum(), query.getPageSize());
         // 执行分页查询
         Page<Student> result = studentService.page(page, query.getName(), query.getIdCard(),
-                query.getPhone(), query.getStatus(), query.getApplyType());
+                query.getPhone(), query.getStatus(), query.getApplyType(), studentIds);
         return R.ok(PageResult.of(result));
     }
 
@@ -197,7 +249,9 @@ public class StudentController {
     @Operation(summary = "学员详情")
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','STAFF','COACH')")
-    public R<Student> detail(@PathVariable Long id) {
+    public R<Student> detail(@PathVariable Long id, Authentication authentication) {
+        // 教练仅能查看自己名下学员
+        checkCoachStudentAccess(authentication, id);
         Student student = studentService.getById(id);
         if (student == null) {
             throw new BusinessException("学员不存在");
@@ -314,7 +368,9 @@ public class StudentController {
     @Operation(summary = "学员培训进度")
     @GetMapping("/{id}/progress")
     @PreAuthorize("hasAnyRole('ADMIN','STAFF','COACH')")
-    public R<Map<String, Object>> progress(@PathVariable Long id) {
+    public R<Map<String, Object>> progress(@PathVariable Long id, Authentication authentication) {
+        // 教练仅能查看自己名下学员
+        checkCoachStudentAccess(authentication, id);
         // 查询该学员的所有课时
         List<com.drivingschool.course.entity.Lesson> lessons = lessonService.getByStudentId(id);
         // 统计已完成课时（status==3表示已完成）
@@ -343,7 +399,9 @@ public class StudentController {
     @Operation(summary = "学员时间线")
     @GetMapping("/{id}/timeline")
     @PreAuthorize("hasAnyRole('ADMIN','STAFF','COACH')")
-    public R<List<com.drivingschool.course.entity.Lesson>> timeline(@PathVariable Long id) {
+    public R<List<com.drivingschool.course.entity.Lesson>> timeline(@PathVariable Long id, Authentication authentication) {
+        // 教练仅能查看自己名下学员
+        checkCoachStudentAccess(authentication, id);
         return R.ok(lessonService.getByStudentId(id));
     }
 
@@ -361,7 +419,9 @@ public class StudentController {
     @Operation(summary = "学员科目进度详情")
     @GetMapping("/{id}/progress/detail")
     @PreAuthorize("hasAnyRole('ADMIN','STAFF','COACH')")
-    public R<List<StudentProgress>> progressDetail(@PathVariable Long id) {
+    public R<List<StudentProgress>> progressDetail(@PathVariable Long id, Authentication authentication) {
+        // 教练仅能查看自己名下学员
+        checkCoachStudentAccess(authentication, id);
         return R.ok(studentProgressService.getByStudentId(id));
     }
 
@@ -407,7 +467,10 @@ public class StudentController {
     @PreAuthorize("hasAnyRole('ADMIN','STAFF','COACH')")
     public R<Void> updateProgress(@PathVariable Long id, @PathVariable Long progressId,
                                   @RequestParam(required = false) Integer completedHours,
-                                  @RequestParam(required = false) Integer status) {
+                                  @RequestParam(required = false) Integer status,
+                                  Authentication authentication) {
+        // 教练仅能操作自己名下学员的科目进度
+        checkCoachStudentAccess(authentication, id);
         studentProgressService.updateProgress(progressId, completedHours, status, id);
         return R.ok();
     }

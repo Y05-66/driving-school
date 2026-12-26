@@ -1,4 +1,4 @@
-<!--
+﻿<!--
   @description 分期付款管理页面
   提供分期付款的完整管理功能，包括：
   1. 顶部统计卡片：进行中计划数、已结清计划数、逾期计划数、本月收款
@@ -25,7 +25,7 @@
     <div class="stat-row">
       <!-- 进行中计划数统计卡片 -->
       <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:#eef2ff;color:#6366f1">
+        <div class="mini-stat-icon" style="background:rgba(99,102,241,0.12);color:#818cf8">
           <el-icon :size="18"><Loading /></el-icon>
         </div>
         <div>
@@ -35,7 +35,7 @@
       </div>
       <!-- 已结清计划数统计卡片 -->
       <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:#ecfdf5;color:#10b981">
+        <div class="mini-stat-icon" style="background:rgba(16,185,129,0.12);color:#10b981">
           <el-icon :size="18"><CircleCheck /></el-icon>
         </div>
         <div>
@@ -45,7 +45,7 @@
       </div>
       <!-- 逾期计划数统计卡片 -->
       <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:#fef2f2;color:#ef4444">
+        <div class="mini-stat-icon" style="background:rgba(239,68,68,0.12);color:#ef4444">
           <el-icon :size="18"><WarningFilled /></el-icon>
         </div>
         <div>
@@ -55,7 +55,7 @@
       </div>
       <!-- 本月收款统计卡片 -->
       <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:#fffbeb;color:#f59e0b">
+        <div class="mini-stat-icon" style="background:rgba(245,158,11,0.12);color:#f59e0b">
           <el-icon :size="18"><Money /></el-icon>
         </div>
         <div>
@@ -101,7 +101,7 @@
         <!-- 计划编号列 -->
         <el-table-column prop="planNo" label="计划编号" width="160">
           <template #default="{ row }">
-            <span style="font-family:monospace;font-size:12px;color:#64748b">{{ row.planNo }}</span>
+            <span style="font-family:monospace;font-size:12px;color:var(--text-placeholder,#64748b)">{{ row.planNo }}</span>
           </template>
         </el-table-column>
         <!-- 学员姓名列 -->
@@ -120,7 +120,7 @@
         <!-- 总金额列 -->
         <el-table-column label="总金额" width="120" align="right">
           <template #default="{ row }">
-            <span style="font-weight:600;color:#1e293b">¥{{ row.totalAmount }}</span>
+            <span style="font-weight:600;color:var(--text-color,#1e293b)">¥{{ row.totalAmount }}</span>
           </template>
         </el-table-column>
         <!-- 已还金额列 -->
@@ -206,7 +206,7 @@
           <el-tag type="info" effect="plain" size="large">
             ¥{{ createForm.totalAmount && createForm.totalPeriods ? (createForm.totalAmount / createForm.totalPeriods).toFixed(2) : '0.00' }}
           </el-tag>
-          <span style="font-size:12px;color:#94a3b8;margin-left:8px">系统将自动计算每期还款金额</span>
+          <span style="font-size:12px;color:var(--text-secondary,#94a3b8);margin-left:8px">系统将自动计算每期还款金额</span>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -244,22 +244,22 @@
         <!-- 期数列 -->
         <el-table-column label="期数" width="80" align="center">
           <template #default="{ row }">
-            <span style="font-weight:600">第{{ row.periodNo }}期</span>
+            <span style="font-weight:600">第{{ row.period }}期</span>
           </template>
         </el-table-column>
         <!-- 应还金额列 -->
         <el-table-column label="应还金额" width="120" align="right">
           <template #default="{ row }">
-            <span style="font-weight:600;color:#1e293b">¥{{ row.amount }}</span>
+            <span style="font-weight:600;color:var(--text-color,#1e293b)">¥{{ row.amount }}</span>
           </template>
         </el-table-column>
         <!-- 应还日期列 -->
         <el-table-column prop="dueDate" label="应还日期" width="130" />
         <!-- 实际还款日期列 -->
-        <el-table-column prop="payDate" label="还款日期" width="130">
+        <el-table-column prop="payTime" label="还款日期" width="130">
           <template #default="{ row }">
-            <span v-if="row.payDate">{{ row.payDate }}</span>
-            <span v-else style="color:#94a3b8">-</span>
+            <span v-if="row.payTime">{{ row.payTime }}</span>
+            <span v-else style="color:var(--text-secondary,#94a3b8)">-</span>
           </template>
         </el-table-column>
         <!-- 状态标签列 -->
@@ -284,7 +284,7 @@
             <span v-else-if="row.status === 1" style="color:#10b981;font-size:12px">
               <el-icon><CircleCheck /></el-icon> 已支付
             </span>
-            <span v-else style="color:#94a3b8;font-size:12px">-</span>
+            <span v-else style="color:var(--text-secondary,#94a3b8);font-size:12px">-</span>
           </template>
         </el-table-column>
       </el-table>
@@ -519,7 +519,7 @@ const showDetail = async (plan) => {
 const handlePay = async (row) => {
   try {
     await ElMessageBox.confirm(
-      `确认支付第${row.periodNo}期 ¥${row.amount}？`,
+      `确认支付第${row.period}期 ¥${row.amount}？`,
       '支付确认',
       { type: 'info', confirmButtonText: '确认支付', cancelButtonText: '取消' }
     )
@@ -561,10 +561,10 @@ onMounted(fetchPlans)
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #fff;
+  background: var(--card-bg, #fff);
   border-radius: 10px;
   padding: 16px;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--border-color, #f1f5f9);
 }
 
 /* 统计图标容器：固定尺寸圆角方块 */
@@ -582,13 +582,13 @@ onMounted(fetchPlans)
 .mini-stat-value {
   font-size: 22px;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 
 /* 统计标签文字：小号灰色字体 */
 .mini-stat-label {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
   margin-top: 2px;
 }
 
@@ -616,7 +616,7 @@ onMounted(fetchPlans)
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 
 /* 搜索栏布局 */
@@ -651,7 +651,7 @@ onMounted(fetchPlans)
 /* 总记录数文字样式 */
 .total-text {
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
 }
 
 /* 分期明细头部信息 */
@@ -660,7 +660,7 @@ onMounted(fetchPlans)
   gap: 24px;
   flex-wrap: wrap;
   padding: 16px;
-  background: #f8fafc;
+  background: var(--main-bg, #f8fafc);
   border-radius: 8px;
   margin-bottom: 8px;
 }
@@ -675,13 +675,13 @@ onMounted(fetchPlans)
 /* 明细头部标签 */
 .detail-header-label {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
 }
 
 /* 明细头部数值 */
 .detail-header-value {
   font-size: 14px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 </style>

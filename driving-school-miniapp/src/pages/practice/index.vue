@@ -1,9 +1,9 @@
-<!--
+﻿<!--
   在线刷题页面
   功能：随机出题、答题、查看解析、统计正确率
 -->
 <template>
-  <view class="container">
+  <view class="container" :class="themeStore.themeClass">
     <!-- 统计卡片 -->
     <view class="stats-row">
       <view class="stats-card">
@@ -11,15 +11,15 @@
         <text class="stats-label">已答题</text>
       </view>
       <view class="stats-card">
-        <text class="stats-num" style="color:#10b981">{{ stats.correctCount || 0 }}</text>
+        <text class="stats-num" style="color:var(--success)">{{ stats.correctCount || 0 }}</text>
         <text class="stats-label">答对</text>
       </view>
       <view class="stats-card">
-        <text class="stats-num" style="color:#ef4444">{{ stats.wrongCount || 0 }}</text>
+        <text class="stats-num" style="color:var(--danger)">{{ stats.wrongCount || 0 }}</text>
         <text class="stats-label">答错</text>
       </view>
       <view class="stats-card">
-        <text class="stats-num" style="color:#6366f1">{{ stats.accuracy || 0 }}%</text>
+        <text class="stats-num" style="color:var(--indigo)">{{ stats.accuracy || 0 }}%</text>
         <text class="stats-label">正确率</text>
       </view>
     </view>
@@ -38,9 +38,9 @@
     <view v-if="currentQuestion" class="question-card">
       <view class="question-header">
         <text class="question-index">第 {{ currentIndex + 1 }} 题</text>
-        <text class="question-type">{{ currentQuestion.questionType === 1 ? '判断题' : '单选题' }}</text>
+        <text class="question-type">{{ typeText(currentQuestion.questionType) }}</text>
       </view>
-      <text class="question-title">{{ currentQuestion.title }}</text>
+      <text class="question-title">{{ currentQuestion.content }}</text>
 
       <!-- 选项列表 -->
       <view class="options-list">
@@ -49,12 +49,12 @@
           :key="idx"
           class="option-item"
           :class="optionClass(idx)"
-          @click="selectOption(idx)"
+          @click="toggleOption(idx)"
         >
-          <view class="option-letter">{{ ['A','B','C','D'][idx] }}</view>
-          <text class="option-text">{{ opt }}</text>
-          <text v-if="showAnswer && idx === currentQuestion.correctIndex" class="option-icon">✓</text>
-          <text v-if="showAnswer && selectedIdx === idx && idx !== currentQuestion.correctIndex" class="option-icon wrong">✗</text>
+          <view class="option-letter">{{ opt.label }}</view>
+          <text class="option-text">{{ opt.content }}</text>
+          <text v-if="showAnswer && isCorrectOption(idx)" class="option-icon">✓</text>
+          <text v-if="showAnswer && isWrongOption(idx)" class="option-icon wrong">✗</text>
         </view>
       </view>
 
@@ -66,8 +66,14 @@
 
       <!-- 操作按钮 -->
       <view class="action-bar">
-        <button v-if="!showAnswer" class="btn-primary" @click="submitAnswer" :disabled="selectedIdx === -1">提交答案</button>
-        <button v-if="showAnswer" class="btn-primary" @click="nextQuestion">下一题</button>
+        <button v-if="!showAnswer" class="btn-primary" @click="submitAnswer" :disabled="!canSubmit">提交答案</button>
+        <view v-else-if="isAnswerCorrect" class="auto-next-tip">
+          <text class="auto-next-text">回答正确，自动进入下一题...</text>
+        </view>
+        <view v-else class="result-actions">
+          <button class="btn-plain" @click="redoQuestion">重做本题</button>
+          <button class="btn-primary" @click="nextQuestion">{{ currentIndex < questions.length - 1 ? '下一题' : '重新抽题' }}</button>
+        </view>
       </view>
     </view>
 
@@ -89,6 +95,8 @@
 </template>
 
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref, computed, onMounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { useUserStore } from '../../store/user'
@@ -111,6 +119,12 @@ const currentIndex = ref(0)
 /** 用户选择的选项索引，-1表示未选择 */
 const selectedIdx = ref(-1)
 
+/** 多选模式下已选中的选项 label 集合 */
+const selectedLabels = ref([])
+
+/** 当前题目是否回答正确（依据后端判定结果） */
+const isAnswerCorrect = ref(false)
+
 /** 是否显示答案和解析 */
 const showAnswer = ref(false)
 
@@ -119,6 +133,17 @@ const stats = ref({})
 
 /** 当前正在作答的题目（computed，从列表中按索引取） */
 const currentQuestion = computed(() => questions.value[currentIndex.value])
+
+/** 题型代码转中文文本（0-判断 1-单选 2-多选） */
+const typeText = (t) => {
+  if (t === 0) return '判断题'
+  if (t === 1) return '单选题'
+  if (t === 2) return '多选题'
+  return '单选题'
+}
+
+/** 是否可以提交答案（已选择至少一个选项） */
+const canSubmit = computed(() => selectedLabels.value.length > 0)
 
 /**
  * 切换科目
@@ -130,7 +155,9 @@ const switchSubject = (s) => {
   questions.value = []
   currentIndex.value = 0
   selectedIdx.value = -1
+  selectedLabels.value = []
   showAnswer.value = false
+  isAnswerCorrect.value = false
   loadQuestions()
 }
 
@@ -145,41 +172,44 @@ const loadQuestions = async () => {
   if (userStore.userInfo.role !== 'STUDENT') return
   try {
     const res = await get('/practice/questions', { subject: subject.value, count: 10 })
-    // 数据格式转换：后端的选项字段 → 前端的数组格式
+    // 数据归一化：后端 options 为 JSON 字符串需解析为数组，正确答案字段统一处理
     questions.value = (res.data || []).map(q => {
-      const allOptions = [q.optionA, q.optionB, q.optionC, q.optionD]
-      const letters = ['A', 'B', 'C', 'D']
-      // 保留非空选项，同时记录对应的字母索引
-      const filtered = []
-      const letterMap = [] // filtered 中每个选项对应的原始字母索引
-      allOptions.forEach((opt, i) => {
-        if (opt) {
-          filtered.push(opt)
-          letterMap.push(i)
-        }
-      })
-      const correctLetterIdx = letters.indexOf(q.correctAnswer)
-      const correctIndex = letterMap.indexOf(correctLetterIdx)
-      return {
-        ...q,
-        options: filtered,
-        correctIndex: correctIndex
+      let options = q.options
+      if (typeof options === 'string') {
+        try { options = JSON.parse(options) } catch { options = [] }
       }
+      const correctAnswer = q.questionType === 2
+        ? String(q.answer || '').split('')
+        : String(q.answer || '')
+      return { ...q, options: options || [], correctAnswer }
     })
     currentIndex.value = 0
     selectedIdx.value = -1
+    selectedLabels.value = []
     showAnswer.value = false
+    isAnswerCorrect.value = false
   } catch {}
 }
 
 /**
- * 选择选项
- * @param {number} idx - 选项索引（0-3对应A-D）
+ * 切换选项（单选/判断直接选中，多选支持多选切换）
+ * @param {number} idx - 选项索引
  * @description 答案已提交后不允许修改选择
  */
-const selectOption = (idx) => {
+const toggleOption = (idx) => {
   if (showAnswer.value) return
-  selectedIdx.value = idx
+  const opt = currentQuestion.value.options[idx]
+  if (!opt) return
+  if (currentQuestion.value.questionType === 2) {
+    // 多选：切换选中状态
+    const pos = selectedLabels.value.indexOf(opt.label)
+    if (pos >= 0) selectedLabels.value.splice(pos, 1)
+    else selectedLabels.value.push(opt.label)
+  } else {
+    // 单选/判断：唯一选中
+    selectedIdx.value = idx
+    selectedLabels.value = [opt.label]
+  }
 }
 
 /**
@@ -187,18 +217,39 @@ const selectOption = (idx) => {
  * @description 将用户选择的选项索引转换为字母（A/B/C/D）提交到后端，后端记录答题结果并返回是否正确
  */
 const submitAnswer = async () => {
-  if (selectedIdx.value === -1 || userStore.userInfo.role !== 'STUDENT') return
+  if (!canSubmit.value || userStore.userInfo.role !== 'STUDENT') return
   try {
-    await post('/practice/answer', {
+    // 多选按字母排序拼接，单选/判断直接取选中字母
+    const studentAnswer = currentQuestion.value.questionType === 2
+      ? [...selectedLabels.value].sort().join('')
+      : (selectedLabels.value[0] || '')
+    const res = await post('/practice/answer', {
       questionId: currentQuestion.value.id,
-      studentAnswer: ['A','B','C','D'][selectedIdx.value]
+      studentAnswer
     })
+    // 以服务端返回为准判定对错
+    isAnswerCorrect.value = !!(res.data && res.data.correct)
     showAnswer.value = true
     // 提交后刷新统计数据
     loadStats()
+    // 回答正确自动进入下一题
+    if (isAnswerCorrect.value) {
+      setTimeout(() => { nextQuestion() }, 1000)
+    }
   } catch {
     uni.showToast({ title: '提交失败，请重试', icon: 'none' })
   }
+}
+
+/**
+ * 重做本题
+ * @description 回答错误时清空当前选择，保留本题重新作答
+ */
+const redoQuestion = () => {
+  selectedIdx.value = -1
+  selectedLabels.value = []
+  showAnswer.value = false
+  isAnswerCorrect.value = false
 }
 
 /**
@@ -210,7 +261,9 @@ const nextQuestion = () => {
     // 切换到下一题，重置选择状态
     currentIndex.value++
     selectedIdx.value = -1
+    selectedLabels.value = []
     showAnswer.value = false
+    isAnswerCorrect.value = false
   } else {
     // 所有题目已答完，加载新一批题目
     loadQuestions()
@@ -224,10 +277,36 @@ const nextQuestion = () => {
  * @description 状态机逻辑：未提交时高亮已选项；提交后高亮正确答案和错误选择
  */
 const optionClass = (idx) => {
-  if (!showAnswer.value) return selectedIdx.value === idx ? 'selected' : ''
-  if (idx === currentQuestion.value.correctIndex) return 'correct'
-  if (selectedIdx.value === idx) return 'wrong'
+  if (!showAnswer.value) return isSelected(idx) ? 'selected' : ''
+  if (isCorrectOption(idx)) return 'correct'
+  if (isWrongOption(idx)) return 'wrong'
   return ''
+}
+
+/** 当前选项是否被选中 */
+const isSelected = (idx) => {
+  const label = currentQuestion.value.options[idx] && currentQuestion.value.options[idx].label
+  return selectedLabels.value.includes(label)
+}
+
+/** 当前选项是否为正确答案（多选支持多标签） */
+const isCorrectOption = (idx) => {
+  if (!showAnswer.value) return false
+  const label = currentQuestion.value.options[idx] && currentQuestion.value.options[idx].label
+  const correct = currentQuestion.value.correctAnswer
+  if (Array.isArray(correct)) return correct.includes(label)
+  return label === correct
+}
+
+/** 当前选项是否为错误选择（选中但非正确答案） */
+const isWrongOption = (idx) => {
+  if (!showAnswer.value) return false
+  const label = currentQuestion.value.options[idx] && currentQuestion.value.options[idx].label
+  const correct = currentQuestion.value.correctAnswer
+  if (Array.isArray(correct)) {
+    return selectedLabels.value.includes(label) && !correct.includes(label)
+  }
+  return label !== correct && selectedLabels.value[0] === label
 }
 
 /**
@@ -239,7 +318,14 @@ const loadStats = async () => {
   if (userStore.userInfo.role !== 'STUDENT') return
   try {
     const res = await get('/practice/stats')
-    stats.value = res.data || {}
+    const d = res.data || {}
+    // 后端返回 total/correct/accuracy，前端字段映射
+    stats.value = {
+      totalAnswered: Number(d.totalAnswered ?? d.total ?? 0),
+      correctCount: Number(d.correctCount ?? d.correct ?? 0),
+      wrongCount: Number(d.wrongCount ?? ((d.total ?? 0) - (d.correct ?? 0))),
+      accuracy: Number(d.accuracy ?? 0)
+    }
   } catch {}
 }
 
@@ -275,94 +361,104 @@ onMounted(() => {
 
 <style scoped>
 /* 页面容器 */
-.container { padding: 24rpx; background: #f5f7fa; min-height: 100vh; }
+.container { padding: 24rpx; background: var(--bg-page); min-height: 100vh; }
 
 /* 统计卡片行 */
 .stats-row { display: flex; gap: 16rpx; margin-bottom: 24rpx; }
 .stats-card {
-  flex: 1; background: #fff; border-radius: 16rpx; padding: 20rpx 12rpx;
+  flex: 1; background: var(--bg-card); border-radius: 16rpx; padding: 20rpx 12rpx;
   text-align: center; box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.04);
 }
-.stats-num { display: block; font-size: 36rpx; font-weight: 800; color: #1e293b; }
-.stats-label { display: block; font-size: 22rpx; color: #94a3b8; margin-top: 4rpx; }
+.stats-num { display: block; font-size: 36rpx; font-weight: 800; color: var(--text-primary); }
+.stats-label { display: block; font-size: 22rpx; color: var(--text-muted); margin-top: 4rpx; }
 
 /* 科目选择标签 */
 .subject-tabs { display: flex; gap: 16rpx; margin-bottom: 24rpx; }
 .tab-item {
-  flex: 1; background: #fff; border-radius: 12rpx; padding: 20rpx;
-  text-align: center; border: 2rpx solid #e8ecf1;
+  flex: 1; background: var(--bg-card); border-radius: 12rpx; padding: 20rpx;
+  text-align: center; border: 2rpx solid var(--border);
 }
-.tab-item.active { background: #6366f1; border-color: #6366f1; }
-.tab-item.active .tab-text { color: #fff; }
-.tab-text { font-size: 28rpx; font-weight: 600; color: #475569; }
+.tab-item.active { background: var(--indigo); border-color: var(--indigo); }
+.tab-item.active .tab-text { color: var(--text-inverse); }
+.tab-text { font-size: 28rpx; font-weight: 600; color: var(--text-secondary); }
 
 /* 题目卡片 */
 .question-card {
-  background: #fff; border-radius: 20rpx; padding: 32rpx;
+  background: var(--bg-card); border-radius: 20rpx; padding: 32rpx;
   box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.04);
 }
 .question-header { display: flex; justify-content: space-between; margin-bottom: 20rpx; }
-.question-index { font-size: 24rpx; color: #6366f1; font-weight: 600; }
-.question-type { font-size: 22rpx; color: #94a3b8; background: #f1f5f9; padding: 4rpx 12rpx; border-radius: 8rpx; }
-.question-title { font-size: 30rpx; font-weight: 600; color: #1e293b; line-height: 1.6; margin-bottom: 28rpx; }
+.question-index { font-size: 24rpx; color: var(--indigo); font-weight: 600; }
+.question-type { font-size: 22rpx; color: var(--text-muted); background: var(--info-bg); padding: 4rpx 12rpx; border-radius: 8rpx; }
+.question-title { font-size: 30rpx; font-weight: 600; color: var(--text-primary); line-height: 1.6; margin-bottom: 28rpx; }
 
 /* 选项列表 */
 .options-list { margin-bottom: 24rpx; }
 .option-item {
   display: flex; align-items: center; gap: 16rpx;
   padding: 24rpx; margin-bottom: 16rpx;
-  background: #f8fafc; border-radius: 12rpx;
-  border: 2rpx solid #e8ecf1; transition: all 0.2s;
+  background: var(--bg-input); border-radius: 12rpx;
+  border: 2rpx solid var(--border); transition: all 0.2s;
 }
-.option-item.selected { border-color: #6366f1; background: #eef2ff; }
-.option-item.correct { border-color: #10b981; background: #ecfdf5; }
-.option-item.wrong { border-color: #ef4444; background: #fef2f2; }
+.option-item.selected { border-color: var(--indigo); background: var(--indigo-bg); }
+.option-item.correct { border-color: var(--success); background: var(--success-bg); }
+.option-item.wrong { border-color: var(--danger); background: var(--danger-bg); }
 .option-letter {
   width: 48rpx; height: 48rpx; border-radius: 50%;
-  background: #e8ecf1; display: flex; align-items: center; justify-content: center;
-  font-size: 24rpx; font-weight: 700; color: #475569; flex-shrink: 0;
+  background: var(--bg-muted); display: flex; align-items: center; justify-content: center;
+  font-size: 24rpx; font-weight: 700; color: var(--text-secondary); flex-shrink: 0;
 }
-.option-item.selected .option-letter { background: #6366f1; color: #fff; }
-.option-item.correct .option-letter { background: #10b981; color: #fff; }
-.option-item.wrong .option-letter { background: #ef4444; color: #fff; }
-.option-text { flex: 1; font-size: 28rpx; color: #334155; }
-.option-icon { font-size: 28rpx; color: #10b981; font-weight: 700; }
-.option-icon.wrong { color: #ef4444; }
+.option-item.selected .option-letter { background: var(--indigo); color: var(--text-inverse); }
+.option-item.correct .option-letter { background: var(--success); color: var(--text-inverse); }
+.option-item.wrong .option-letter { background: var(--danger); color: var(--text-inverse); }
+.option-text { flex: 1; font-size: 28rpx; color: var(--text-primary); }
+.option-icon { font-size: 28rpx; color: var(--success); font-weight: 700; }
+.option-icon.wrong { color: var(--danger); }
 
 /* 解析区域 */
 .explanation {
-  background: #fffbeb; border-radius: 12rpx; padding: 24rpx;
-  margin-bottom: 24rpx; border-left: 6rpx solid #f59e0b;
+  background: var(--warning-bg); border-radius: 12rpx; padding: 24rpx;
+  margin-bottom: 24rpx; border-left: 6rpx solid var(--warning);
 }
-.explanation-title { display: block; font-size: 26rpx; font-weight: 600; color: #92400e; margin-bottom: 8rpx; }
-.explanation-text { font-size: 26rpx; color: #78350f; line-height: 1.6; }
+.explanation-title { display: block; font-size: 26rpx; font-weight: 600; color: var(--warning); margin-bottom: 8rpx; }
+.explanation-text { font-size: 26rpx; color: var(--warning); line-height: 1.6; }
 
 /* 操作按钮 */
 .action-bar { margin-top: 16rpx; }
 .btn-primary {
   width: 100%; height: 88rpx; line-height: 88rpx;
-  background: linear-gradient(135deg, #6366f1, #818cf8);
-  color: #fff; font-size: 30rpx; font-weight: 600;
+  background: linear-gradient(135deg, var(--indigo), var(--indigo-light));
+  color: var(--text-inverse); font-size: 30rpx; font-weight: 600;
   border-radius: 16rpx; border: none;
 }
 .btn-primary[disabled] { opacity: 0.5; }
+.auto-next-tip { text-align: center; padding: 20rpx 0; }
+.auto-next-text { font-size: 26rpx; color: var(--success); font-weight: 600; }
+.result-actions { display: flex; gap: 16rpx; }
+.result-actions .btn-primary, .result-actions .btn-plain { flex: 1; }
+.btn-plain {
+  height: 88rpx; line-height: 88rpx; text-align: center;
+  background: transparent; border: 2rpx solid var(--border); border-radius: 16rpx;
+  color: var(--text-primary); font-size: 30rpx; font-weight: 600;
+}
+.btn-plain::after { border: none; }
 
 /* 空状态 */
 .empty-state {
-  background: #fff; border-radius: 20rpx; padding: 80rpx 40rpx;
+  background: var(--bg-card); border-radius: 20rpx; padding: 80rpx 40rpx;
   text-align: center; box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.04);
 }
 .empty-icon { font-size: 80rpx; display: block; margin-bottom: 20rpx; }
-.empty-text { font-size: 28rpx; color: #94a3b8; display: block; margin-bottom: 40rpx; }
+.empty-text { font-size: 28rpx; color: var(--text-muted); display: block; margin-bottom: 40rpx; }
 
 /* 错题本入口 */
 .wrong-book {
   display: flex; align-items: center; gap: 16rpx;
-  background: #fff; border-radius: 16rpx; padding: 28rpx 24rpx;
+  background: var(--bg-card); border-radius: 16rpx; padding: 28rpx 24rpx;
   margin-top: 24rpx; box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.04);
 }
 .wrong-icon { font-size: 40rpx; }
-.wrong-text { flex: 1; font-size: 28rpx; font-weight: 600; color: #1e293b; }
-.wrong-count { font-size: 24rpx; color: #ef4444; }
-.wrong-arrow { font-size: 28rpx; color: #94a3b8; }
+.wrong-text { flex: 1; font-size: 28rpx; font-weight: 600; color: var(--text-primary); }
+.wrong-count { font-size: 24rpx; color: var(--danger); }
+.wrong-arrow { font-size: 28rpx; color: var(--text-muted); }
 </style>

@@ -53,4 +53,12 @@ public class SysUser {
     /** 逻辑删除标志，0-未删除 1-已删除，实现软删除功能 */
     @TableLogic
     private Integer deleted;
+
+    /** 关联业务实体ID（非持久化）：COACH/STUDENT角色对应教练/学员记录ID，仅列表展示用 */
+    @TableField(exist = false)
+    private Long entityId;
+
+    /** 关联业务实体名称（非持久化）：COACH/STUDENT角色对应教练/学员姓名，仅列表展示用 */
+    @TableField(exist = false)
+    private String entityName;
 }

@@ -5,7 +5,7 @@
   - 支持一键报名
 -->
 <template>
-  <view class="container">
+  <view class="container" :class="themeStore.themeClass">
     <!-- 空状态 -->
     <view v-if="examList.length === 0" class="empty">
       <text class="empty-icon">📝</text>
@@ -35,6 +35,8 @@
 </template>
 
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { get, post } from '../../utils/request'
@@ -112,20 +114,20 @@ onShow(fetchExams)
   border-radius: 20rpx;
   font-weight: 600;
 }
-.type-SUBJECT_1 { background: #eef2ff; color: #6366f1; }  /* 科目一：紫色 */
-.type-SUBJECT_2 { background: #ecfdf5; color: #10b981; }  /* 科目二：绿色 */
-.type-SUBJECT_3 { background: #fffbeb; color: #f59e0b; }  /* 科目三：黄色 */
-.type-SUBJECT_4 { background: #fef2f2; color: #ef4444; }  /* 科目四：红色 */
+.type-SUBJECT_1 { background: var(--indigo-bg); color: var(--indigo); }  /* 科目一：紫色 */
+.type-SUBJECT_2 { background: var(--success-bg); color: var(--success); }  /* 科目二：绿色 */
+.type-SUBJECT_3 { background: var(--warning-bg); color: var(--warning); }  /* 科目三：黄色 */
+.type-SUBJECT_4 { background: var(--danger-bg); color: var(--danger); }  /* 科目四：红色 */
 
-.exam-date { font-size: 26rpx; color: #64748b; }
+.exam-date { font-size: 26rpx; color: var(--text-secondary); }
 .exam-info { margin-bottom: 20rpx; }
-.exam-location { display: block; font-size: 26rpx; color: #64748b; }
-.exam-quota { display: block; font-size: 26rpx; color: #64748b; margin-top: 8rpx; }
+.exam-location { display: block; font-size: 26rpx; color: var(--text-secondary); }
+.exam-quota { display: block; font-size: 26rpx; color: var(--text-secondary); margin-top: 8rpx; }
 
 /* 报名按钮 */
 .btn-enroll {
-  background: #eef2ff;
-  color: #6366f1;
+  background: var(--indigo-bg);
+  color: var(--indigo);
   border: none;
   border-radius: 12rpx;
   font-size: 26rpx;
@@ -137,5 +139,5 @@ onShow(fetchExams)
 /* 空状态 */
 .empty { text-align: center; padding: 120rpx 0; }
 .empty-icon { display: block; font-size: 80rpx; margin-bottom: 16rpx; }
-.empty-text { font-size: 28rpx; color: #94a3b8; }
+.empty-text { font-size: 28rpx; color: var(--text-muted); }
 </style>

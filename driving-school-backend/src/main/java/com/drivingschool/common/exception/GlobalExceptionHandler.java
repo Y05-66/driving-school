@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.stream.Collectors;
 
@@ -156,6 +157,23 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public R<?> handleNoHandlerFound(NoHandlerFoundException e) {
         return R.fail(404, "接口不存在");
+    }
+
+    /**
+     * 处理静态资源/接口不存在异常（404）。
+     * <p>
+     * Spring Boot 3.x 中未匹配到任何 Controller 或静态资源时，
+     * 抛出的实际异常类型是 NoResourceFoundException（而非 NoHandlerFoundException），
+     * 不单独处理会落入通用 Exception 处理器导致返回 500。
+     * </p>
+     *
+     * @param e 未找到资源异常
+     * @return 包含 404 错误码和统一错误信息的响应对象
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public R<?> handleNoResourceFound(NoResourceFoundException e) {
+        return R.fail(404, "接口或资源不存在");
     }
 
     /**

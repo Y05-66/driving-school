@@ -1,4 +1,4 @@
-<!--
+﻿<!--
   @description 在线刷题页面
   提供驾考理论题在线练习功能，包括：
   1. 科目选择：支持科目一和科目四理论考试题库
@@ -179,9 +179,22 @@
             <el-button v-if="!showResult" type="primary" size="large" @click="submitAnswer" :disabled="!canSubmit" :loading="submitting">
               提交答案
             </el-button>
-            <el-button v-else type="primary" size="large" @click="nextQuestion">
-              {{ currentIndex < questions.length - 1 ? '下一题' : '查看成绩' }}
-            </el-button>
+            <template v-else>
+              <!-- 回答正确：自动跳转下一题 -->
+              <template v-if="isAnswerCorrect">
+                <el-icon class="auto-next-icon"><CircleCheck /></el-icon>
+                <span class="auto-next-text">回答正确，自动进入下一题...</span>
+              </template>
+              <!-- 回答错误：由用户选择重做本题或进入下一题 -->
+              <template v-else>
+                <el-button size="large" @click="redoCurrentQuestion">
+                  <el-icon><RefreshRight /></el-icon>重做本题
+                </el-button>
+                <el-button type="primary" size="large" @click="nextQuestion">
+                  {{ currentIndex < questions.length - 1 ? '下一题' : '查看成绩' }}
+                </el-button>
+              </template>
+            </template>
           </div>
         </div>
       </div>
@@ -342,20 +355,20 @@ const stats = reactive({
  */
 const statCards = computed(() => [
   {
-    label: '总答题数', value: stats.totalAnswered || '-',
-    icon: 'Document', color: '#6366f1', bg: '#eef2ff'
+    label: '总答题数', value: stats.totalAnswered ?? '-',
+    icon: 'Document', color: 'var(--primary)', bg: 'var(--primary-bg)'
   },
   {
-    label: '答对题数', value: stats.correctCount || '-',
-    icon: 'CircleCheck', color: '#10b981', bg: '#ecfdf5'
+    label: '答对题数', value: stats.correctCount ?? '-',
+    icon: 'CircleCheck', color: 'var(--success)', bg: 'var(--stat-green)'
   },
   {
-    label: '答错题数', value: stats.wrongCount || '-',
-    icon: 'CircleClose', color: '#ef4444', bg: '#fef2f2'
+    label: '答错题数', value: stats.wrongCount ?? '-',
+    icon: 'CircleClose', color: 'var(--danger)', bg: 'var(--stat-red)'
   },
   {
     label: '正确率', value: stats.accuracy ? stats.accuracy + '%' : '-',
-    icon: 'Trophy', color: '#f59e0b', bg: '#fffbeb'
+    icon: 'Trophy', color: 'var(--warning)', bg: 'var(--stat-amber)'
   }
 ])
 
@@ -441,13 +454,35 @@ const questionTypeText = (type) => {
 // ========== 核心业务函数 ==========
 
 /**
+ * @description 题目数据归一化
+ * 后端 options 为 JSON 字符串需解析为数组，正确答案字段统一为 correctAnswer
+ */
+const normalizeQuestion = (q) => {
+  if (typeof q.options === 'string') {
+    try {
+      q.options = JSON.parse(q.options)
+    } catch {
+      q.options = []
+    }
+  }
+  if (q.correctAnswer == null && q.answer != null) {
+    q.correctAnswer = q.questionType === 2 ? String(q.answer).split('') : q.answer
+  }
+  return q
+}
+
+/**
  * @description 获取刷题统计数据
  * 从后端获取用户的答题统计信息
  */
 const fetchStats = async () => {
   try {
     const res = await getPracticeStats()
-    Object.assign(stats, res.data)
+    const d = res.data || {}
+    stats.totalAnswered = Number(d.totalAnswered ?? d.total ?? 0)
+    stats.correctCount = Number(d.correctCount ?? d.correct ?? 0)
+    stats.wrongCount = Number(d.wrongCount ?? (d.total - d.correct))
+    stats.accuracy = Number(d.accuracy ?? 0)
   } catch {}
 }
 
@@ -459,7 +494,7 @@ const fetchWrongQuestions = async () => {
   wrongLoading.value = true
   try {
     const res = await getWrongQuestions()
-    wrongQuestions.value = res.data || []
+    wrongQuestions.value = (res.data || []).map(normalizeQuestion)
   } catch {} finally {
     wrongLoading.value = false
   }
@@ -473,7 +508,7 @@ const startPractice = async () => {
   loading.value = true
   try {
     const res = await getPracticeQuestions({ subject: selectedSubject.value, count: 10 })
-    questions.value = res.data || []
+    questions.value = (res.data || []).map(normalizeQuestion)
     if (questions.value.length === 0) {
       ElMessage.warning('暂无题目数据')
       return
@@ -538,9 +573,24 @@ const submitAnswer = async () => {
     answerRecords.value[currentIndex.value] = isAnswerCorrect.value
     // 刷新统计数据
     fetchStats()
+    // 回答正确自动进入下一题
+    if (isAnswerCorrect.value) {
+      setTimeout(() => {
+        nextQuestion()
+      }, 1000)
+    }
   } catch {} finally {
     submitting.value = false
   }
+}
+
+/**
+ * @description 重做本题
+ * 回答错误时清空当前选择，保留本题重新作答，便于反复练习
+ */
+const redoCurrentQuestion = () => {
+  userAnswer.value = null
+  showResult.value = false
 }
 
 /**
@@ -611,10 +661,10 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #fff;
+  background: var(--card-bg, #fff);
   border-radius: 10px;
   padding: 14px 16px;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--border-color, #f1f5f9);
 }
 .mini-stat-icon {
   width: 36px;
@@ -628,11 +678,11 @@ onMounted(() => {
 .mini-stat-value {
   font-size: 18px;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 .mini-stat-label {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
 }
 
 /* ==================== 主卡片样式 ==================== */
@@ -653,7 +703,7 @@ onMounted(() => {
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 .header-actions {
   display: flex;
@@ -680,12 +730,12 @@ onMounted(() => {
   align-items: center;
   gap: 16px;
   padding: 24px;
-  border: 2px solid #e2e8f0;
+  border: 2px solid var(--border-color, #e2e8f0);
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s;
   position: relative;
-  background: #fff;
+  background: var(--card-bg, #fff);
 }
 .subject-card:hover {
   border-color: #6366f1;
@@ -693,7 +743,7 @@ onMounted(() => {
 }
 .subject-card.active {
   border-color: #6366f1;
-  background: #eef2ff;
+  background: var(--primary-bg, #eef2ff);
 }
 .subject-icon {
   width: 56px;
@@ -715,18 +765,18 @@ onMounted(() => {
   margin: 0 0 4px;
   font-size: 16px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 .subject-info p {
   margin: 0;
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
 }
 .check-icon {
   position: absolute;
   top: 12px;
   right: 12px;
-  color: #6366f1;
+  color: var(--primary);
   font-size: 20px;
 }
 .start-btn {
@@ -757,12 +807,12 @@ onMounted(() => {
 .progress-count {
   font-size: 14px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 
 /* ==================== 题目卡片 ==================== */
 .question-card {
-  background: #f8fafc;
+  background: var(--main-bg, #f8fafc);
   border-radius: 12px;
   padding: 24px;
 }
@@ -772,13 +822,13 @@ onMounted(() => {
 .question-content {
   font-size: 16px;
   font-weight: 500;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
   line-height: 1.8;
   margin-bottom: 20px;
 }
 .question-index {
   font-weight: 700;
-  color: #6366f1;
+  color: var(--primary);
   margin-right: 4px;
 }
 .question-image {
@@ -798,8 +848,8 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 14px 18px;
-  background: #fff;
-  border: 2px solid #e2e8f0;
+  background: var(--card-bg, #fff);
+  border: 2px solid var(--border-color, #e2e8f0);
   border-radius: 10px;
   cursor: pointer;
   transition: all 0.2s;
@@ -807,33 +857,33 @@ onMounted(() => {
 }
 .option-item:hover:not(.correct):not(.wrong) {
   border-color: #6366f1;
-  background: #eef2ff;
+  background: var(--primary-bg, #eef2ff);
 }
 .option-item.selected {
   border-color: #6366f1;
-  background: #eef2ff;
+  background: var(--primary-bg, #eef2ff);
 }
 .option-item.correct {
-  border-color: #10b981;
-  background: #ecfdf5;
+  border-color: var(--success);
+  background: var(--stat-green);
   cursor: default;
 }
 .option-item.wrong {
-  border-color: #ef4444;
-  background: #fef2f2;
+  border-color: var(--danger);
+  background: var(--stat-red);
   cursor: default;
 }
 .option-label {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #f1f5f9;
+  background: var(--primary-bg, #f1f5f9);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 600;
   font-size: 14px;
-  color: #475569;
+  color: var(--text-secondary, #475569);
   flex-shrink: 0;
 }
 .option-item.selected .option-label {
@@ -851,7 +901,7 @@ onMounted(() => {
 .option-text {
   flex: 1;
   font-size: 14px;
-  color: #334155;
+  color: var(--text-color, #334155);
   line-height: 1.6;
 }
 .option-icon {
@@ -859,10 +909,10 @@ onMounted(() => {
   flex-shrink: 0;
 }
 .option-icon.correct {
-  color: #10b981;
+  color: var(--success);
 }
 .option-icon.wrong {
-  color: #ef4444;
+  color: var(--danger);
 }
 
 /* ==================== 答题结果 ==================== */
@@ -880,14 +930,14 @@ onMounted(() => {
   margin-bottom: 16px;
 }
 .result-banner.correct {
-  background: #ecfdf5;
-  color: #10b981;
-  border: 1px solid #a7f3d0;
+  background: var(--stat-green);
+  color: var(--success);
+  border: 1px solid var(--success);
 }
 .result-banner.wrong {
-  background: #fef2f2;
-  color: #ef4444;
-  border: 1px solid #fecaca;
+  background: var(--stat-red);
+  color: var(--danger);
+  border: 1px solid var(--danger);
 }
 .correct-answer {
   margin-left: 8px;
@@ -895,8 +945,8 @@ onMounted(() => {
   font-size: 14px;
 }
 .explanation-box {
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--card-bg, #fff);
+  border: 1px solid var(--border-color, #e2e8f0);
   border-radius: 10px;
   padding: 16px;
 }
@@ -906,12 +956,12 @@ onMounted(() => {
   gap: 6px;
   font-weight: 600;
   font-size: 14px;
-  color: #6366f1;
+  color: var(--primary);
   margin-bottom: 8px;
 }
 .explanation-text {
   font-size: 14px;
-  color: #475569;
+  color: var(--text-secondary, #475569);
   line-height: 1.8;
 }
 
@@ -945,17 +995,17 @@ onMounted(() => {
   line-height: 1;
 }
 .summary-score.excellent .score-number {
-  color: #10b981;
+  color: var(--success);
 }
 .summary-score.good .score-number {
-  color: #f59e0b;
+  color: var(--warning);
 }
 .summary-score.poor .score-number {
-  color: #ef4444;
+  color: var(--danger);
 }
 .score-label {
   font-size: 16px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
   margin-top: 8px;
 }
 .summary-details {
@@ -970,27 +1020,27 @@ onMounted(() => {
 }
 .summary-item-label {
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
 }
 .summary-item-value {
   font-size: 20px;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 .summary-item-value.correct {
-  color: #10b981;
+  color: var(--success);
 }
 .summary-item-value.wrong {
-  color: #ef4444;
+  color: var(--danger);
 }
 .summary-item-value.excellent {
-  color: #10b981;
+  color: var(--success);
 }
 .summary-item-value.good {
-  color: #f59e0b;
+  color: var(--warning);
 }
 .summary-item-value.poor {
-  color: #ef4444;
+  color: var(--danger);
 }
 .summary-actions {
   display: flex;
@@ -1005,7 +1055,7 @@ onMounted(() => {
   margin-bottom: 16px;
 }
 .wrong-item {
-  background: #f8fafc;
+  background: var(--main-bg, #f8fafc);
   border-radius: 10px;
   padding: 16px;
   margin-bottom: 16px;
@@ -1018,7 +1068,7 @@ onMounted(() => {
 .wrong-item-content {
   font-size: 15px;
   font-weight: 500;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
   line-height: 1.7;
   margin-bottom: 12px;
 }
@@ -1030,13 +1080,13 @@ onMounted(() => {
 }
 .wrong-option {
   font-size: 13px;
-  color: #475569;
+  color: var(--text-secondary, #475569);
   padding: 4px 8px;
   border-radius: 6px;
 }
 .wrong-option.is-answer {
-  background: #ecfdf5;
-  color: #10b981;
+  background: var(--stat-green);
+  color: var(--success);
   font-weight: 600;
 }
 .wrong-option .opt-label {
@@ -1048,21 +1098,21 @@ onMounted(() => {
   margin-bottom: 8px;
 }
 .wrong-item-answer .label {
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
 }
 .wrong-item-answer .value.correct {
-  color: #10b981;
+  color: var(--success);
   font-weight: 600;
 }
 .wrong-item-explanation {
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-placeholder, #64748b);
   line-height: 1.6;
   padding-top: 8px;
-  border-top: 1px dashed #e2e8f0;
+  border-top: 1px dashed var(--border-color, #e2e8f0);
 }
 .wrong-item-explanation .label {
-  color: #6366f1;
+  color: var(--primary);
   font-weight: 600;
 }
 </style>

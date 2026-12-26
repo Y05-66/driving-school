@@ -2,7 +2,7 @@
   视频播放页面
 -->
 <template>
-  <view class="page">
+  <view class="page" :class="themeStore.themeClass">
     <view class="nav-bar" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="nav-content">
         <text class="nav-title">{{ title || '视频播放' }}</text>
@@ -18,6 +18,8 @@
 </template>
 
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref, onMounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 
@@ -58,9 +60,9 @@ onMounted(() => {
 .page { min-height: 100vh; background: #000; }
 .nav-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: #000; }
 .nav-content { height: 44px; display: flex; align-items: center; justify-content: center; }
-.nav-title { font-size: 30rpx; font-weight: 600; color: #fff; }
+.nav-title { font-size: 30rpx; font-weight: 600; color: var(--text-inverse); }
 .player-area { width: 100%; display: flex; align-items: center; justify-content: center; min-height: 400rpx; }
 .video-player { width: 100%; }
 .empty { text-align: center; padding: 100rpx 0; }
-.empty-text { font-size: 28rpx; color: #999; }
+.empty-text { font-size: 28rpx; color: var(--text-muted); }
 </style>

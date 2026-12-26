@@ -5,7 +5,7 @@
   - 演示账号快捷填充
 -->
 <template>
-  <view class="page">
+  <view class="page" :class="themeStore.themeClass">
     <!-- 背景装饰 -->
     <view class="bg-top"></view>
     <view class="bg-circle circle-1"></view>
@@ -62,6 +62,8 @@
 </template>
 
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref, reactive } from 'vue'
 import { useUserStore } from '../../store/user'
 
@@ -133,11 +135,11 @@ const handleLogin = async () => {
 </script>
 
 <style scoped>
-.page { min-height: 100vh; background: #f5f7fa; position: relative; overflow: hidden; }
+.page { min-height: 100vh; background: var(--bg-page); position: relative; overflow: hidden; }
 
 /* 背景装饰 */
-.bg-top { position: absolute; top: 0; left: 0; right: 0; height: 500rpx; background: linear-gradient(135deg, #4A7DFF, #6B9BFF); border-radius: 0 0 60rpx 60rpx; }
-.bg-circle { position: absolute; border-radius: 50%; opacity: 0.1; background: #fff; }
+.bg-top { position: absolute; top: 0; left: 0; right: 0; height: 500rpx; background: linear-gradient(135deg, var(--primary), var(--primary-light)); border-radius: 0 0 60rpx 60rpx; }
+.bg-circle { position: absolute; border-radius: 50%; opacity: 0.1; background: var(--bg-card); }
 .circle-1 { width: 300rpx; height: 300rpx; top: -60rpx; right: -60rpx; }
 .circle-2 { width: 200rpx; height: 200rpx; top: 200rpx; left: -60rpx; }
 
@@ -147,27 +149,27 @@ const handleLogin = async () => {
 .logo-section { text-align: center; padding: 120rpx 0 60rpx; }
 .logo-icon { width: 120rpx; height: 120rpx; background: rgba(255,255,255,0.2); border-radius: 30rpx; display: flex; align-items: center; justify-content: center; margin: 0 auto 20rpx; }
 .logo-emoji { font-size: 60rpx; }
-.logo-title { display: block; font-size: 44rpx; font-weight: 800; color: #fff; }
+.logo-title { display: block; font-size: 44rpx; font-weight: 800; color: var(--text-inverse); }
 .logo-subtitle { display: block; font-size: 26rpx; color: rgba(255,255,255,0.8); margin-top: 8rpx; }
 
 /* 表单卡片 */
-.form-card { background: #fff; border-radius: 32rpx; padding: 50rpx 40rpx; box-shadow: 0 20rpx 60rpx rgba(0,0,0,0.08); }
-.form-title { display: block; font-size: 36rpx; font-weight: 700; color: #1a1a2e; margin-bottom: 40rpx; }
+.form-card { background: var(--bg-card); border-radius: 32rpx; padding: 50rpx 40rpx; box-shadow: 0 20rpx 60rpx rgba(0,0,0,0.08); }
+.form-title { display: block; font-size: 36rpx; font-weight: 700; color: var(--text-primary); margin-bottom: 40rpx; }
 
 .input-group { margin-bottom: 28rpx; }
 .input-wrap {
   display: flex; align-items: center; gap: 16rpx;
-  background: #f5f7fa; border-radius: 16rpx; padding: 24rpx;
+  background: var(--bg-page); border-radius: 16rpx; padding: 24rpx;
   border: 3rpx solid transparent; transition: all 0.3s;
 }
-.input-wrap.focus { border-color: #4A7DFF; background: #F0F4FF; }
+.input-wrap.focus { border-color: var(--primary); background: var(--primary-bg); }
 .input-icon { font-size: 32rpx; }
-.input-field { flex: 1; font-size: 28rpx; color: #1a1a2e; }
+.input-field { flex: 1; font-size: 28rpx; color: var(--text-primary); }
 
 .btn-login {
   width: 100%; height: 96rpx; line-height: 96rpx;
-  background: linear-gradient(135deg, #4A7DFF, #6B9BFF);
-  color: #fff; font-size: 32rpx; font-weight: 700;
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
+  color: var(--text-inverse); font-size: 32rpx; font-weight: 700;
   border-radius: 20rpx; border: none;
   box-shadow: 0 8rpx 24rpx rgba(74,125,255,0.3);
   margin-top: 16rpx;
@@ -175,11 +177,11 @@ const handleLogin = async () => {
 .btn-login:active { transform: scale(0.98); }
 
 .tip-section { margin-top: 24rpx; text-align: center; }
-.tip-text { display: block; font-size: 22rpx; color: #999; line-height: 1.6; }
+.tip-text { display: block; font-size: 22rpx; color: var(--text-muted); line-height: 1.6; }
 
 /* 报名入口 */
 .register-link { margin-top: 30rpx; display: flex; align-items: center; justify-content: center; gap: 8rpx; }
-.register-text { font-size: 26rpx; color: #999; }
-.register-btn { font-size: 26rpx; color: #4A7DFF; font-weight: 600; }
+.register-text { font-size: 26rpx; color: var(--text-muted); }
+.register-btn { font-size: 26rpx; color: var(--primary); font-weight: 600; }
 
 </style>

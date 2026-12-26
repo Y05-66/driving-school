@@ -47,7 +47,7 @@
               <el-avatar :size="28" :style="{ background: getAvatarColor(row.name) }">{{ (row.name||'?').charAt(0) }}</el-avatar>
               <div>
                 <div style="font-weight:500">{{ row.name }}</div>
-                <div style="font-size:11px;color:#94a3b8">{{ row.coachType || '-' }}</div>
+                <div style="font-size:11px;color:var(--text-secondary,#94a3b8)">{{ row.coachType || '-' }}</div>
               </div>
             </div>
           </template>
@@ -63,7 +63,7 @@
             <div class="rating-cell" v-if="row.rating">
               <el-rate :model-value="Number(row.rating)" disabled show-score text-color="#f59e0b" score-template="{value}" size="small" />
             </div>
-            <span v-else style="color:#94a3b8;font-size:13px">暂无评分</span>
+            <span v-else style="color:var(--text-secondary,#94a3b8);font-size:13px">暂无评分</span>
           </template>
         </el-table-column>
         <!-- 状态标签 -->
@@ -120,6 +120,16 @@
           </el-col>
         </el-row>
         <el-form-item label="从业年限"><el-input-number v-model="addForm.experienceYears" :min="0" :max="50" style="width:100%" /></el-form-item>
+        <!-- 登录账号信息：新建教练时同步创建系统登录账号（角色COACH） -->
+        <el-divider content-position="left">登录账号</el-divider>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="用户名" prop="username"><el-input v-model="addForm.username" placeholder="4-20位" /></el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="密码" prop="password"><el-input v-model="addForm.password" type="password" show-password placeholder="至少6位" /></el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
       <template #footer>
         <el-button @click="addVisible=false">取消</el-button>
@@ -177,11 +187,19 @@ const addVisible = ref(false)
 /** @description 添加教练表单引用 */
 const addFormRef = ref()
 /** @description 添加教练表单数据 */
-const addForm = reactive({ name: '', phone: '', idCard: '', coachType: 'C1', experienceYears: 0 })
+const addForm = reactive({ name: '', phone: '', idCard: '', coachType: 'C1', experienceYears: 0, username: '', password: '' })
 /** @description 添加教练表单验证规则 */
 const addRules = {
   name: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
-  phone: [{ required: true, message: '请输入电话', trigger: 'blur' }]
+  phone: [{ required: true, message: '请输入电话', trigger: 'blur' }],
+  username: [
+    { required: true, message: '请输入用户名', trigger: 'blur' },
+    { min: 4, max: 20, message: '用户名长度为4-20位', trigger: 'blur' }
+  ],
+  password: [
+    { required: true, message: '请输入密码', trigger: 'blur' },
+    { min: 6, message: '密码至少6位', trigger: 'blur' }
+  ]
 }
 
 /** @description 分配学员对话框可见性 */
@@ -226,6 +244,8 @@ const showAdd = () => {
   addForm.idCard = ''
   addForm.coachType = 'C1'
   addForm.experienceYears = 0
+  addForm.username = ''
+  addForm.password = ''
   addVisible.value = true
 }
 /**
@@ -290,7 +310,7 @@ onMounted(fetchData)
 .main-card { border-radius: 12px; }
 .main-card :deep(.el-card__header) { padding: 16px 20px; }
 .card-header { display: flex; justify-content: space-between; align-items: center; }
-.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #1e293b; }
+.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text-color, #1e293b); }
 /* 搜索栏 */
 .search-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
 /* 数据表格 */
@@ -298,5 +318,5 @@ onMounted(fetchData)
 .cell-with-avatar { display: flex; align-items: center; gap: 8px; }
 /* 分页栏 */
 .pagination-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
-.total-text { font-size: 13px; color: #94a3b8; }
+.total-text { font-size: 13px; color: var(--text-secondary, #94a3b8); }
 </style>

@@ -9,6 +9,7 @@
 
 import { createRouter, createWebHistory } from 'vue-router'
 import { useUserStore } from '../store/user'
+import { getMenuTitle } from '../utils/menuTitles'
 
 /**
  * @description 路由配置表
@@ -43,26 +44,26 @@ const routes = [
     component: () => import('../components/Layout.vue'), // 主布局容器（侧边栏 + 顶栏 + 内容区）
     redirect: '/dashboard', // 根路径默认重定向到仪表盘
     children: [
-      { path: 'dashboard', name: 'Dashboard', component: () => import('../views/dashboard/Index.vue'), meta: { title: '仪表盘' } },
-      { path: 'students', name: 'Students', component: () => import('../views/student/Index.vue'), meta: { title: '学员管理', roles: ['ADMIN', 'STAFF', 'COACH'] } },
-      { path: 'students/:id', name: 'StudentDetail', component: () => import('../views/student/Detail.vue'), meta: { title: '学员详情' } },
-      { path: 'coaches', name: 'Coaches', component: () => import('../views/coach/Index.vue'), meta: { title: '教练管理' } },
-      { path: 'coaches/performance', name: 'CoachPerformance', component: () => import('../views/coach/Performance.vue'), meta: { title: '教练绩效', roles: ['ADMIN', 'STAFF', 'COACH'] } },
-      { path: 'coaches/:id', name: 'CoachDetail', component: () => import('../views/coach/Detail.vue'), meta: { title: '教练详情' } },
+      { path: 'dashboard', name: 'Dashboard', component: () => import('../views/dashboard/Index.vue'), meta: { title: '仪表盘', menuKey: 'dashboard' } },
+      { path: 'students', name: 'Students', component: () => import('../views/student/Index.vue'), meta: { title: '学员管理', menuKey: 'students', roles: ['ADMIN', 'STAFF', 'COACH'] } },
+      { path: 'students/:id', name: 'StudentDetail', component: () => import('../views/student/Detail.vue'), meta: { title: '学员详情', menuKey: 'studentDetail', roles: ['ADMIN', 'STAFF', 'COACH'] } },
+      { path: 'coaches', name: 'Coaches', component: () => import('../views/coach/Index.vue'), meta: { title: '教练管理', roles: ['ADMIN', 'STAFF'] } },
+      { path: 'coaches/performance', name: 'CoachPerformance', component: () => import('../views/coach/Performance.vue'), meta: { title: '教练绩效', menuKey: 'performance', roles: ['ADMIN', 'STAFF', 'COACH'] } },
+      { path: 'coaches/:id', name: 'CoachDetail', component: () => import('../views/coach/Detail.vue'), meta: { title: '教练详情', roles: ['ADMIN', 'STAFF'] } },
       { path: 'vehicles', name: 'Vehicles', component: () => import('../views/vehicle/Index.vue'), meta: { title: '车辆管理', roles: ['ADMIN', 'STAFF'] } },
-      { path: 'lessons', name: 'Lessons', component: () => import('../views/lesson/Index.vue'), meta: { title: '课时预约' } },
-      { path: 'exams', name: 'Exams', component: () => import('../views/exam/Index.vue'), meta: { title: '考试管理' } },
-      { path: 'finance', name: 'Finance', component: () => import('../views/finance/Index.vue'), meta: { title: '财务管理', roles: ['ADMIN', 'STAFF'] } },
-      { path: 'finance/installment', name: 'Installment', component: () => import('../views/finance/Installment.vue'), meta: { title: '分期付款', roles: ['ADMIN', 'STAFF'] } },
+      { path: 'lessons', name: 'Lessons', component: () => import('../views/lesson/Index.vue'), meta: { title: '课时预约', menuKey: 'lessons' } },
+      { path: 'exams', name: 'Exams', component: () => import('../views/exam/Index.vue'), meta: { title: '考试管理', menuKey: 'exams' } },
+      { path: 'finance', name: 'Finance', component: () => import('../views/finance/Index.vue'), meta: { title: '收费记录', menuKey: 'finance', roles: ['ADMIN', 'STAFF'] } },
+      { path: 'finance/installment', name: 'Installment', component: () => import('../views/finance/Installment.vue'), meta: { title: '分期付款', menuKey: 'installment', roles: ['ADMIN', 'STAFF'] } },
       { path: 'statistics', name: 'Statistics', component: () => import('../views/statistics/Index.vue'), meta: { title: '数据统计', roles: ['ADMIN', 'STAFF'] } },
       { path: 'channels', name: 'Channels', component: () => import('../views/channel/Index.vue'), meta: { title: '招生渠道', roles: ['ADMIN', 'STAFF'] } },
-      { path: 'contracts', name: 'Contracts', component: () => import('../views/contract/Index.vue'), meta: { title: '电子合同', roles: ['ADMIN', 'STAFF', 'STUDENT'] } },
-      { path: 'checkin', name: 'CheckIn', component: () => import('../views/checkin/Index.vue'), meta: { title: '学时签到', roles: ['ADMIN', 'STAFF', 'COACH'] } },
+      { path: 'contracts', name: 'Contracts', component: () => import('../views/contract/Index.vue'), meta: { title: '电子合同', menuKey: 'contracts', roles: ['ADMIN', 'STAFF', 'STUDENT', 'COACH'] } },
+      { path: 'checkin', name: 'CheckIn', component: () => import('../views/checkin/Index.vue'), meta: { title: '学时签到', menuKey: 'checkin', roles: ['ADMIN', 'STAFF', 'COACH'] } },
       { path: 'registrations', name: 'Registrations', component: () => import('../views/registration/Index.vue'), meta: { title: '报名审核', roles: ['ADMIN', 'STAFF'] } },
-      { path: 'reminders', name: 'Reminders', component: () => import('../views/reminder/Index.vue'), meta: { title: '提醒管理' } },
+      { path: 'reminders', name: 'Reminders', component: () => import('../views/reminder/Index.vue'), meta: { title: '提醒管理', menuKey: 'reminders' } },
       { path: 'notifications', name: 'Notifications', component: () => import('../views/notification/Index.vue'), meta: { title: '通知公告' } },
-      { path: 'practice', name: 'Practice', component: () => import('../views/practice/Index.vue'), meta: { title: '在线刷题', roles: ['STUDENT'] } },
-      { path: 'survey', name: 'Survey', component: () => import('../views/survey/Index.vue'), meta: { title: '满意度调查', roles: ['STUDENT'] } },
+      { path: 'practice', name: 'Practice', component: () => import('../views/practice/Index.vue'), meta: { title: '在线刷题', menuKey: 'practice', roles: ['STUDENT'] } },
+      { path: 'survey', name: 'Survey', component: () => import('../views/survey/Index.vue'), meta: { title: '满意度调查', menuKey: 'survey', roles: ['STUDENT'] } },
       { path: 'students/:id/attachments', name: 'StudentAttachments', component: () => import('../views/student/Attachment.vue'), meta: { title: '学员档案', roles: ['ADMIN', 'STAFF', 'COACH'] } },
       // 以下两个页面仅限管理员角色访问，通过 meta.roles 进行权限控制
       { path: 'users', name: 'Users', component: () => import('../views/system/UserManage.vue'), meta: { title: '用户管理', roles: ['ADMIN'] } },
@@ -127,6 +128,12 @@ router.beforeEach(async (to, from, next) => {
   if (to.meta.roles && !to.meta.roles.includes(userStore.userInfo.role)) {
     return next('/dashboard')
   }
+
+  // 按角色动态解析页面标题（学员/教练视角差异化命名，与侧边栏菜单保持一致）
+  if (to.meta.menuKey) {
+    to.meta.title = getMenuTitle(to.meta.menuKey, userStore.userInfo.role)
+  }
+  document.title = (to.meta.title ? to.meta.title + ' - ' : '') + '驾校管理系统'
 
   // 所有校验通过，放行
   next()

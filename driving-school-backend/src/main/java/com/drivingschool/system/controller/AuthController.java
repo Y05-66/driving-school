@@ -1,10 +1,15 @@
 package com.drivingschool.system.controller;
 
+import com.drivingschool.coach.entity.Coach;
+import com.drivingschool.coach.service.CoachService;
 import com.drivingschool.common.exception.BusinessException;
 import com.drivingschool.common.result.R;
 import com.drivingschool.common.utils.JwtUtils;
 import com.drivingschool.common.utils.RedisUtils;
+import com.drivingschool.student.entity.Student;
+import com.drivingschool.student.service.StudentService;
 import com.drivingschool.system.dto.ChangePasswordDTO;
+import com.drivingschool.system.dto.UpdateProfileDTO;
 import com.drivingschool.system.entity.SysUser;
 import com.drivingschool.system.service.SysUserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,6 +24,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -61,6 +67,12 @@ public class AuthController {
 
     /** 用户服务，用于查询和更新用户信息 */
     private final SysUserService userService;
+
+    /** 学员服务，用于同步学员业务表中的姓名/电话 */
+    private final StudentService studentService;
+
+    /** 教练服务，用于同步教练业务表中的姓名/电话 */
+    private final CoachService coachService;
 
     /** 密码编码器，用于密码加密和验证 */
     private final PasswordEncoder passwordEncoder;
@@ -273,6 +285,83 @@ public class AuthController {
         data.put("role", user.getRole());
 
         return R.ok(data);
+    }
+
+    /**
+     * 修改个人信息接口
+     * <p>
+     * 所有登录角色通用，允许用户修改自己的真实姓名（realName）和手机号（phone）。
+     * 用户名、角色、权限等系统属性不可修改，保证账号安全。
+     * 若当前用户关联了学员/教练业务表，将同步更新业务表中的姓名和电话，
+     * 确保基础账号信息与业务档案保持一致。
+     * </p>
+     *
+     * @param authentication Spring Security认证对象，包含当前用户身份信息
+     * @param dto            修改信息DTO，包含姓名和电话（均可选，但至少填写一项）
+     * @return 操作成功返回R.ok()，参数均未填写时抛出异常
+     * @summary 修改个人信息
+     * @权限要求 需要已登录用户（任何角色）
+     */
+    @Operation(summary = "修改个人信息")
+    @PutMapping("/info")
+    @Transactional(rollbackFor = Exception.class)
+    public R<Void> updateInfo(Authentication authentication, @Valid @RequestBody UpdateProfileDTO dto) {
+        // 校验至少填写一项需要修改的信息
+        if (!StringUtils.hasText(dto.getRealName()) && !StringUtils.hasText(dto.getPhone())) {
+            throw new BusinessException("请至少填写一项需要修改的信息");
+        }
+
+        // 从认证信息中获取用户ID
+        Long userId = (Long) authentication.getPrincipal();
+        SysUser user = userService.getById(userId);
+        if (user == null) {
+            return R.fail(401, "用户不存在");
+        }
+
+        // 更新sys_user表中的基础信息
+        SysUser update = new SysUser();
+        update.setId(userId);
+        if (StringUtils.hasText(dto.getRealName())) {
+            update.setRealName(dto.getRealName().trim());
+        }
+        if (StringUtils.hasText(dto.getPhone())) {
+            update.setPhone(dto.getPhone().trim());
+        }
+        userService.update(update);
+
+        // 同步学员业务表：姓名/电话
+        if ("STUDENT".equals(user.getRole())) {
+            Student student = studentService.getByUserId(userId);
+            if (student != null) {
+                Student studentUpdate = new Student();
+                studentUpdate.setId(student.getId());
+                if (StringUtils.hasText(dto.getRealName())) {
+                    studentUpdate.setName(dto.getRealName().trim());
+                }
+                if (StringUtils.hasText(dto.getPhone())) {
+                    studentUpdate.setPhone(dto.getPhone().trim());
+                }
+                studentService.update(studentUpdate);
+            }
+        }
+
+        // 同步教练业务表：姓名/电话
+        if ("COACH".equals(user.getRole())) {
+            Coach coach = coachService.getByUserId(userId);
+            if (coach != null) {
+                Coach coachUpdate = new Coach();
+                coachUpdate.setId(coach.getId());
+                if (StringUtils.hasText(dto.getRealName())) {
+                    coachUpdate.setName(dto.getRealName().trim());
+                }
+                if (StringUtils.hasText(dto.getPhone())) {
+                    coachUpdate.setPhone(dto.getPhone().trim());
+                }
+                coachService.update(coachUpdate);
+            }
+        }
+
+        return R.ok();
     }
 
     /**

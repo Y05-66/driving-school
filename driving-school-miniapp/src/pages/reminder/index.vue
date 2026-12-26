@@ -3,7 +3,7 @@
   功能：查看提醒列表、取消提醒
 -->
 <template>
-  <view class="container">
+  <view class="container" :class="themeStore.themeClass">
     <view v-if="reminderList.length === 0" class="empty">
       <text class="empty-icon">🔔</text>
       <text class="empty-text">暂无提醒</text>
@@ -26,6 +26,8 @@
   </view>
 </template>
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref, onMounted } from 'vue'
 import { get, put } from '../../utils/request'
 
@@ -82,25 +84,25 @@ const cancel = async (id) => {
 onMounted(() => { load() })
 </script>
 <style scoped>
-.container { padding: 24rpx; min-height: 100vh; background: #f5f7fa; }
+.container { padding: 24rpx; min-height: 100vh; background: var(--bg-page); }
 .empty { text-align: center; padding: 120rpx 0; }
 .empty-icon { font-size: 80rpx; display: block; margin-bottom: 16rpx; }
-.empty-text { font-size: 28rpx; color: #94a3b8; }
-.reminder-card { background: #fff; border-radius: 16rpx; padding: 24rpx; margin-bottom: 16rpx; box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.04); }
+.empty-text { font-size: 28rpx; color: var(--text-muted); }
+.reminder-card { background: var(--bg-card); border-radius: 16rpx; padding: 24rpx; margin-bottom: 16rpx; box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.04); }
 .reminder-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12rpx; }
 .reminder-type-tag { padding: 4rpx 14rpx; border-radius: 8rpx; }
-.type-1 { background: #eef2ff; } .type-1 .type-text { color: #6366f1; }
-.type-2 { background: #fffbeb; } .type-2 .type-text { color: #f59e0b; }
-.type-3 { background: #ecfdf5; } .type-3 .type-text { color: #10b981; }
-.type-4 { background: #f1f5f9; } .type-4 .type-text { color: #64748b; }
+.type-1 { background: var(--indigo-bg); } .type-1 .type-text { color: var(--indigo); }
+.type-2 { background: var(--warning-bg); } .type-2 .type-text { color: var(--warning); }
+.type-3 { background: var(--success-bg); } .type-3 .type-text { color: var(--success); }
+.type-4 { background: var(--info-bg); } .type-4 .type-text { color: var(--text-secondary); }
 .type-text { font-size: 22rpx; font-weight: 600; }
 .reminder-status { padding: 4rpx 12rpx; border-radius: 8rpx; }
-.status-0 { background: #eef2ff; } .status-0 .status-text { color: #6366f1; }
-.status-1 { background: #ecfdf5; } .status-1 .status-text { color: #10b981; }
-.status-2 { background: #f1f5f9; } .status-2 .status-text { color: #94a3b8; }
+.status-0 { background: var(--indigo-bg); } .status-0 .status-text { color: var(--indigo); }
+.status-1 { background: var(--success-bg); } .status-1 .status-text { color: var(--success); }
+.status-2 { background: var(--info-bg); } .status-2 .status-text { color: var(--text-muted); }
 .status-text { font-size: 22rpx; font-weight: 600; }
-.reminder-content { font-size: 28rpx; color: #1e293b; line-height: 1.5; display: block; margin-bottom: 12rpx; }
+.reminder-content { font-size: 28rpx; color: var(--text-primary); line-height: 1.5; display: block; margin-bottom: 12rpx; }
 .reminder-bottom { display: flex; justify-content: space-between; align-items: center; }
-.reminder-time { font-size: 24rpx; color: #94a3b8; }
-.cancel-btn { font-size: 24rpx; color: #ef4444; font-weight: 600; }
+.reminder-time { font-size: 24rpx; color: var(--text-muted); }
+.cancel-btn { font-size: 24rpx; color: var(--danger); font-weight: 600; }
 </style>

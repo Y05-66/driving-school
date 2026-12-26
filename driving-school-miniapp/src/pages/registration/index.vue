@@ -3,7 +3,7 @@
   功能：学员填写报名信息、提交报名申请、查询报名状态
 -->
 <template>
-  <view class="page">
+  <view class="page" :class="themeStore.themeClass">
     <view class="nav-bar" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="nav-content">
         <text class="nav-title">在线报名</text>
@@ -119,6 +119,8 @@
 </template>
 
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref, reactive, onMounted } from 'vue'
 import { post, get } from '../../utils/request'
 
@@ -219,63 +221,63 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.page { min-height: 100vh; background: #f5f7fa; }
-.nav-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: linear-gradient(135deg, #4A7DFF, #6B9BFF); }
+.page { min-height: 100vh; background: var(--bg-page); }
+.nav-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: linear-gradient(135deg, var(--primary), var(--primary-light)); }
 .nav-content { height: 44px; display: flex; align-items: center; justify-content: center; }
-.nav-title { font-size: 34rpx; font-weight: 700; color: #fff; }
+.nav-title { font-size: 34rpx; font-weight: 700; color: var(--text-inverse); }
 .scroll-area { height: 100vh; }
 
 /* 状态卡片 */
 .status-card {
-  margin: 30rpx; background: #fff; border-radius: 24rpx; padding: 40rpx;
+  margin: 30rpx; background: var(--bg-card); border-radius: 24rpx; padding: 40rpx;
   text-align: center; box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.04);
 }
 .status-icon-wrap { width: 120rpx; height: 120rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20rpx; }
-.status-0 { background: #FFF8E1; }
-.status-1 { background: #E8F5E9; }
-.status-2 { background: #FFF0F0; }
+.status-0 { background: var(--warning-bg); }
+.status-1 { background: var(--success-bg); }
+.status-2 { background: var(--danger-bg); }
 .status-emoji { font-size: 60rpx; }
-.status-title { display: block; font-size: 36rpx; font-weight: 700; color: #1a1a2e; margin-bottom: 12rpx; }
-.status-desc { display: block; font-size: 26rpx; color: #999; margin-bottom: 24rpx; }
-.review-comment { background: #f5f7fa; border-radius: 12rpx; padding: 20rpx; text-align: left; margin-bottom: 20rpx; }
-.comment-label { font-size: 24rpx; color: #666; }
-.comment-text { font-size: 26rpx; color: #333; }
-.login-info { background: #E8F5E9; border-radius: 12rpx; padding: 20rpx; }
-.login-label { display: block; font-size: 24rpx; color: #666; }
-.login-value { display: block; font-size: 32rpx; font-weight: 700; color: #4A7DFF; margin: 8rpx 0; }
-.login-hint { display: block; font-size: 22rpx; color: #999; }
+.status-title { display: block; font-size: 36rpx; font-weight: 700; color: var(--text-primary); margin-bottom: 12rpx; }
+.status-desc { display: block; font-size: 26rpx; color: var(--text-muted); margin-bottom: 24rpx; }
+.review-comment { background: var(--bg-page); border-radius: 12rpx; padding: 20rpx; text-align: left; margin-bottom: 20rpx; }
+.comment-label { font-size: 24rpx; color: var(--text-secondary); }
+.comment-text { font-size: 26rpx; color: var(--text-primary); }
+.login-info { background: var(--success-bg); border-radius: 12rpx; padding: 20rpx; }
+.login-label { display: block; font-size: 24rpx; color: var(--text-secondary); }
+.login-value { display: block; font-size: 32rpx; font-weight: 700; color: var(--primary); margin: 8rpx 0; }
+.login-hint { display: block; font-size: 22rpx; color: var(--text-muted); }
 
 /* 表单 */
-.form-card { margin: 30rpx; background: #fff; border-radius: 24rpx; padding: 30rpx; box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.04); }
-.form-title { display: block; font-size: 32rpx; font-weight: 700; color: #1a1a2e; margin-bottom: 30rpx; }
+.form-card { margin: 30rpx; background: var(--bg-card); border-radius: 24rpx; padding: 30rpx; box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.04); }
+.form-title { display: block; font-size: 32rpx; font-weight: 700; color: var(--text-primary); margin-bottom: 30rpx; }
 .form-item { margin-bottom: 28rpx; }
-.form-label { display: block; font-size: 26rpx; font-weight: 600; color: #475569; margin-bottom: 12rpx; }
-.required { color: #FF4757; }
-.form-input { width: 100%; height: 80rpx; padding: 0 24rpx; background: #f5f7fa; border-radius: 12rpx; border: 2rpx solid #e8ecf1; font-size: 28rpx; }
-.form-textarea { width: 100%; height: 160rpx; padding: 20rpx 24rpx; background: #f5f7fa; border-radius: 12rpx; border: 2rpx solid #e8ecf1; font-size: 28rpx; }
-.picker-box { display: flex; justify-content: space-between; align-items: center; height: 80rpx; padding: 0 24rpx; background: #f5f7fa; border-radius: 12rpx; border: 2rpx solid #e8ecf1; }
-.picker-text { font-size: 28rpx; color: #333; }
-.picker-arrow { font-size: 24rpx; color: #999; }
+.form-label { display: block; font-size: 26rpx; font-weight: 600; color: var(--text-secondary); margin-bottom: 12rpx; }
+.required { color: var(--danger); }
+.form-input { width: 100%; height: 80rpx; padding: 0 24rpx; background: var(--bg-page); border-radius: 12rpx; border: 2rpx solid var(--border); font-size: 28rpx; }
+.form-textarea { width: 100%; height: 160rpx; padding: 20rpx 24rpx; background: var(--bg-page); border-radius: 12rpx; border: 2rpx solid var(--border); font-size: 28rpx; }
+.picker-box { display: flex; justify-content: space-between; align-items: center; height: 80rpx; padding: 0 24rpx; background: var(--bg-page); border-radius: 12rpx; border: 2rpx solid var(--border); }
+.picker-text { font-size: 28rpx; color: var(--text-primary); }
+.picker-arrow { font-size: 24rpx; color: var(--text-muted); }
 
 /* 单选 */
 .radio-group { display: flex; gap: 16rpx; }
-.radio-item { flex: 1; height: 72rpx; display: flex; align-items: center; justify-content: center; background: #f5f7fa; border-radius: 12rpx; border: 3rpx solid transparent; }
-.radio-item.active { border-color: #4A7DFF; background: #F0F4FF; }
-.radio-text { font-size: 26rpx; color: #333; }
-.radio-item.active .radio-text { color: #4A7DFF; font-weight: 600; }
+.radio-item { flex: 1; height: 72rpx; display: flex; align-items: center; justify-content: center; background: var(--bg-page); border-radius: 12rpx; border: 3rpx solid transparent; }
+.radio-item.active { border-color: var(--primary); background: var(--primary-bg); }
+.radio-text { font-size: 26rpx; color: var(--text-primary); }
+.radio-item.active .radio-text { color: var(--primary); font-weight: 600; }
 
 /* 班型选择 */
 .class-grid { display: flex; gap: 16rpx; }
-.class-item { flex: 1; padding: 20rpx; background: #f5f7fa; border-radius: 12rpx; border: 3rpx solid transparent; text-align: center; }
-.class-item.active { border-color: #4A7DFF; background: #F0F4FF; }
-.class-name { display: block; font-size: 26rpx; font-weight: 600; color: #333; }
-.class-desc { display: block; font-size: 20rpx; color: #999; margin-top: 4rpx; }
-.class-item.active .class-name { color: #4A7DFF; }
+.class-item { flex: 1; padding: 20rpx; background: var(--bg-page); border-radius: 12rpx; border: 3rpx solid transparent; text-align: center; }
+.class-item.active { border-color: var(--primary); background: var(--primary-bg); }
+.class-name { display: block; font-size: 26rpx; font-weight: 600; color: var(--text-primary); }
+.class-desc { display: block; font-size: 20rpx; color: var(--text-muted); margin-top: 4rpx; }
+.class-item.active .class-name { color: var(--primary); }
 
 .btn-submit {
   width: 100%; height: 96rpx; line-height: 96rpx;
-  background: linear-gradient(135deg, #4A7DFF, #6B9BFF);
-  color: #fff; font-size: 32rpx; font-weight: 700;
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
+  color: var(--text-inverse); font-size: 32rpx; font-weight: 700;
   border-radius: 20rpx; border: none;
   box-shadow: 0 8rpx 24rpx rgba(74,125,255,0.3);
   margin-top: 16rpx;

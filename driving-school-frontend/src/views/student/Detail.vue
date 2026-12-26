@@ -16,7 +16,7 @@
           <el-avatar :size="32" :style="{ background: getAvatarColor(student.name) }">{{ (student.name||'?').charAt(0) }}</el-avatar>
           <div>
             <div style="font-weight:600;font-size:16px">{{ student.name || '加载中' }}</div>
-            <div style="font-size:12px;color:#94a3b8">{{ student.applyType }} · {{ statusText(student.status) }}</div>
+            <div style="font-size:12px;color:var(--text-secondary,#94a3b8)">{{ student.applyType }} · {{ statusText(student.status) }}</div>
           </div>
         </div>
       </template>
@@ -47,7 +47,7 @@
         <el-card shadow="never" class="main-card">
           <template #header><div class="card-title"><el-icon><TrendCharts /></el-icon><span>科目进度</span></div></template>
           <!-- 无进度数据时显示空状态 -->
-          <div v-if="progressList.length === 0" style="text-align:center;padding:20px;color:#94a3b8">暂无进度数据</div>
+          <div v-if="progressList.length === 0" style="text-align:center;padding:20px;color:var(--text-secondary,#94a3b8)">暂无进度数据</div>
           <!-- 各科目进度列表 -->
           <div v-for="p in progressList" :key="p.id" class="progress-item">
             <div class="progress-info">
@@ -120,11 +120,11 @@ onMounted(async () => {
 /* 主内容卡片 */
 .main-card { border-radius: 12px; }
 .main-card :deep(.el-card__header) { padding: 16px 20px; }
-.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #1e293b; }
+.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text-color, #1e293b); }
 /* 进度项样式 */
 .progress-item { margin-bottom: 16px; }
 .progress-item:last-child { margin-bottom: 0; }
 .progress-info { display: flex; justify-content: space-between; margin-bottom: 6px; }
-.progress-subject { font-size: 14px; font-weight: 600; color: #1e293b; }
-.progress-hours { font-size: 13px; color: #94a3b8; }
+.progress-subject { font-size: 14px; font-weight: 600; color: var(--text-color, #1e293b); }
+.progress-hours { font-size: 13px; color: var(--text-secondary, #94a3b8); }
 </style>

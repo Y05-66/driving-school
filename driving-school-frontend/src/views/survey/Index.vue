@@ -369,7 +369,7 @@ onMounted(fetchCoachList)
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 
 /* ==================== 评分区域 ==================== */
@@ -379,8 +379,8 @@ onMounted(fetchCoachList)
   gap: 16px 32px;
   padding: 16px 0;
   margin-bottom: 16px;
-  border-top: 1px solid #f1f5f9;
-  border-bottom: 1px solid #f1f5f9;
+  border-top: 1px solid var(--border-color, #f1f5f9);
+  border-bottom: 1px solid var(--border-color, #f1f5f9);
 }
 .rating-section :deep(.el-form-item) {
   margin-bottom: 0;
@@ -404,7 +404,7 @@ onMounted(fetchCoachList)
   display: flex;
   gap: 40px;
   padding: 24px;
-  background: linear-gradient(135deg, #eef2ff, #faf5ff);
+  background: linear-gradient(135deg, var(--primary-bg, #eef2ff), var(--primary-bg, #faf5ff));
   border-radius: 12px;
   margin-bottom: 24px;
 }
@@ -426,7 +426,7 @@ onMounted(fetchCoachList)
 }
 .avg-count {
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
   margin-top: 4px;
 }
 .avg-details {
@@ -444,7 +444,7 @@ onMounted(fetchCoachList)
 .avg-label {
   width: 70px;
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-placeholder, #64748b);
   flex-shrink: 0;
 }
 .avg-item :deep(.el-progress) {
@@ -467,7 +467,7 @@ onMounted(fetchCoachList)
 }
 .comment-text {
   font-size: 13px;
-  color: #334155;
+  color: var(--text-color, #334155);
   line-height: 1.6;
 }
 .suggestion-text {
@@ -495,6 +495,6 @@ onMounted(fetchCoachList)
 }
 .total-text {
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
 }
 </style>

@@ -1,5 +1,113 @@
-# Vue 3 + Vite
+# 驾校管理系统 PC 端管理后台
 
-This template should help get you started developing with Vue 3 in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+基于 Vue 3 + Vite + Element Plus 的驾校管理系统 PC 管理后台，面向管理员（ADMIN）、前台（STAFF）、教练（COACH）、学员（STUDENT）四种角色提供差异化管理界面，功能边界参照现实中驾校业务分工设计。
 
-Learn more about IDE Support for Vue in the [Vue Docs Scaling up Guide](https://vuejs.org/guide/scaling-up/tooling.html#ide-support).
+## 技术栈
+
+- **框架**: Vue 3（Composition API / `<script setup>`）+ Vite 8
+- **UI 组件**: Element Plus
+- **图表**: ECharts
+- **状态管理**: Pinia（user / theme / notification）
+- **HTTP**: Axios（JWT 拦截、401 自动刷新 Token）
+- **AI 助手**: 全局浮动聊天面板（Layout.vue 内 AiChatWidget），支持流式对话与会话历史
+- **路由**: Vue Router 4（角色守卫 `meta.roles`）
+
+## 快速开始
+
+```bash
+npm install        # 安装依赖
+npm run dev        # 开发模式，默认 http://localhost:3000
+npm run build      # 生产构建
+```
+
+开发环境通过 Vite Proxy 将 `/api` 转发至后端 `http://localhost:8080`。
+
+## 角色权限体系
+
+权限按 **菜单 → 路由 → 页面按钮 → 后端接口** 四个层级保持一致：
+
+1. **菜单层级**（`src/components/Layout.vue`）：侧边栏菜单按角色条件渲染，无权限的菜单不展示；
+2. **路由层级**（`src/router/index.js`）：路由声明 `meta.roles`，由路由守卫前置校验，非授权角色直接跳转首页；
+3. **按钮层级**：页面组件内按角色控制增删改、报名、签署、签到等操作的按钮可见性；
+4. **接口层级**：后端每个接口均标注 `@PreAuthorize` 并做数据行级过滤兜底，前端控制仅为体验优化。
+
+### 角色功能边界（与后端矩阵一致）
+
+| 功能域 | ADMIN | STAFF | COACH | STUDENT |
+|--------|:-----:|:-----:|:-----:|:-------:|
+| 系统管理（用户/日志） | ✅ | - | - | - |
+| 学员管理 | ✅ | ✅ | - | - |
+| 学员查看 | ✅ | ✅ | ✅（仅名下学员） | ✅（仅本人） |
+| 教练管理 / 排班 | ✅ | ✅ | - | - |
+| 教练绩效 | ✅ | ✅ | ✅（仅本人） | - |
+| 车辆 / 课程 / 考试安排 | ✅ | ✅ | - | - |
+| 课时预约 | ✅ | ✅ | ✅（自己课时的确认/完成） | ✅（本人预约） |
+| 学时签到 / 签退 | ✅ | ✅ | ✅（仅自己课时的学员） | ✅（本人自助） |
+| 考试报名 | ✅ | ✅（代报名） | ✅（仅名下学员代报名） | ✅（自助报名） |
+| 电子合同 | ✅ | ✅（创建） | - | ✅（仅查看/签署本人） |
+| 收费 / 财务统计 | ✅ | ✅ | - | ✅（本人缴费记录） |
+| 报名审核 / 招生渠道 | ✅ | ✅ | - | - |
+| 在线刷题 | - | - | - | ✅ |
+| AI 助手（浮动面板对话 / 会话历史） | ✅ | ✅ | ✅ | ✅ |
+| 满意度调查 | ✅ | ✅ | ✅ | ✅（本人提交） |
+| 消息中心（查看） | ✅ | ✅ | ✅ | ✅（仅本人） |
+| 消息中心（发布） | ✅ | ✅ | - | - |
+
+### 关键页面角色行为
+
+| 页面 | 角色行为 |
+|------|----------|
+| 工作台 | 统计卡片按角色差异化展示，教练只关心名下学员与课时数据 |
+| 学员管理 | 教练登录仅能查看被分配给自己（有效分配）的学员 |
+| 教练管理 | 仅 ADMIN / STAFF 可见入口；教练仅能访问"个人中心"-"我的学员" |
+| 课时预约 | 学员自助预约；教练确认/完成后查询自己课时的明细 |
+| 学时签到 | 学员自助打卡；教练/前台在弹框输入学员 ID 为课时学员签到 |
+| 考试报名 | 学员直接报名；教练/前台"代报名"并输入学员 ID（教练仅限名下学员） |
+| 电子合同 | 学员查看/签署自己的合同；ADMIN / STAFF 创建合同 |
+| 满意度调查 | 学员登录后仅能提交本人评价 |
+| 系统管理 | 仅 ADMIN 可进入用户管理与操作日志 |
+
+### 菜单与页面标题角色化命名
+
+同一功能在不同角色下展示不同的名称，贴近各角色的使用视角：
+
+| 功能 | ADMIN / STAFF | COACH | STUDENT |
+|------|--------------|-------|---------|
+| 分组成员 | 教学管理 | 我的教学 | 学习中心 |
+| 分组成员 | 业务运营 | - | 个人中心 |
+| /students | 学员管理 | 我的学员 | - |
+| /lessons | 课时预约 | 我的课表 | 我的预约 |
+| /exams | 考试管理 | 约考报名 | 我的考试 |
+| /contracts | 电子合同 | - | 我的合同 |
+| /checkin | 学时签到 | 学员考勤 | - |
+| /coaches/performance | 教练绩效 | 我的绩效 | - |
+
+- 菜单名称：`src/components/Layout.vue` 通过 `getMenuTitle / getGroupTitle` 按角色渲染；
+- 页面标题与浏览器标签页：`src/router/index.js` 路由守卫在鉴权通过后按 `meta.menuKey + 角色` 动态解析 `meta.title`；
+- 命名统一维护在 `src/utils/menuTitles.js`，新增菜单只需在该文件补充映射。
+
+## 主题系统
+
+支持 **浅色 / 深色 / 跟随系统** 三种模式：
+
+- 主题状态由 `src/store/theme.js`（Pinia）统一管理，持久化到 `localStorage`；
+- 通过 CSS 自定义属性（`document.documentElement` 上的 `--xxx` 变量）实现全局配色切换；
+- 「跟随系统」模式通过 `matchMedia('(prefers-color-scheme: dark)')` 监听操作系统明暗变化，实时自动同步；
+- 切换入口位于顶栏 `ThemePicker.vue` 组件。
+
+## 目录结构
+
+```
+src/
+├── api/            # 全部接口调用（按业务域分组）
+├── components/     # Layout、ThemePicker 等通用组件
+├── router/         # 路由与角色权限守卫
+├── store/          # user / theme / notification 状态管理
+├── utils/          # axios 封装 request.js
+└── views/          # 页面组件（按业务域分组）
+```
+
+## 环境要求
+
+- Node.js 20.19+ / 22.12+（Vite 8 要求）
+- 后端服务运行于 `http://localhost:8080`

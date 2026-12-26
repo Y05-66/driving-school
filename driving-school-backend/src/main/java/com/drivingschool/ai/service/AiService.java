@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -77,6 +78,12 @@ public class AiService {
 
     /** 线程池用于异步处理流式响应，避免阻塞请求线程 */
     private final ExecutorService executorService = Executors.newCachedThreadPool();
+
+    /** AI 同时处理的最大并发请求数，防止外部API调用占用过多Tomcat线程 */
+    private static final int MAX_CONCURRENT_AI_CALLS = 5;
+
+    /** 并发信号量，限制同时调用的外部AI请求数量，超出时快速返回繁忙提示 */
+    private final Semaphore aiSemaphore = new Semaphore(MAX_CONCURRENT_AI_CALLS);
 
     /**
      * 应用关闭时清理线程池
@@ -144,78 +151,85 @@ public class AiService {
 
         // 异步处理流式响应
         executorService.execute(() -> {
-            Exception lastError = null;
-            Disposable currentDisposable = null; // 当前活跃的订阅，用于资源清理
+            // 并发限流：超出上限立即返回繁忙提示，避免拖垮外部AI服务
+            if (!aiSemaphore.tryAcquire()) {
+                safeSend(emitter, "error", "AI服务繁忙，请稍后再试");
+                safeComplete(emitter, null);
+                return;
+            }
+            try {
+                    Exception lastError = null;
+                    Disposable currentDisposable = null; // 当前活跃的订阅，用于资源清理
 
-            // 按降级顺序依次尝试模型
-            for (int i = 0; i < modelOrder.size(); i++) {
-                String tryModel = modelOrder.get(i);
-                log.info("尝试使用模型: {}", tryModel);
+                // 按降级顺序依次尝试模型
+                for (int i = 0; i < modelOrder.size(); i++) {
+                    String tryModel = modelOrder.get(i);
+                    log.info("尝试使用模型: {}", tryModel);
 
-                // 如果不是第一个模型，发送模型切换和重置通知（清除客户端之前的残余内容）
-                if (i > 0) {
-                    safeSend(emitter, "model-switch", tryModel);
-                    safeSend(emitter, "reset", tryModel);
-                }
+                    // 如果不是第一个模型，发送模型切换和重置通知（清除客户端之前的残余内容）
+                    if (i > 0) {
+                        safeSend(emitter, "model-switch", tryModel);
+                        safeSend(emitter, "reset", tryModel);
+                    }
 
-                try {
-                    // 构建DashScope请求参数
-                    GenerationParam param = GenerationParam.builder()
-                            .apiKey(apiKey)
-                            .model(tryModel)
-                            .messages(messages)
-                            .incrementalOutput(true)
-                            .build();
+                    try {
+                        // 构建DashScope请求参数
+                        GenerationParam param = GenerationParam.builder()
+                                .apiKey(apiKey)
+                                .model(tryModel)
+                                .messages(messages)
+                                .incrementalOutput(true)
+                                .build();
 
-                    // 调用DashScope流式API
-                    Generation gen = new Generation();
-                    var flowable = gen.streamCall(param);
+                        // 调用DashScope流式API
+                        Generation gen = new Generation();
+                        var flowable = gen.streamCall(param);
 
-                    StringBuilder fullResponse = new StringBuilder();
-                    boolean[] done = {false};   // 标记当前模型是否完成
-                    boolean[] isQuota = {false}; // 标记是否为额度不足错误
+                        StringBuilder fullResponse = new StringBuilder();
+                        boolean[] done = {false};   // 标记当前模型是否完成
+                        boolean[] isQuota = {false}; // 标记是否为额度不足错误
 
-                    // 订阅流式响应
-                    currentDisposable = flowable.subscribe(
-                            chunk -> {
-                                // 接收并推送每个内容片段
-                                try {
-                                    String content = extractContent(chunk);
-                                    if (content != null) {
-                                        fullResponse.append(content);
-                                        emitter.send(SseEmitter.event()
-                                                .name("message")
-                                                .data(content));
+                        // 订阅流式响应
+                        currentDisposable = flowable.subscribe(
+                                chunk -> {
+                                    // 接收并推送每个内容片段
+                                    try {
+                                        String content = extractContent(chunk);
+                                        if (content != null) {
+                                            fullResponse.append(content);
+                                            emitter.send(SseEmitter.event()
+                                                    .name("message")
+                                                    .data(content));
+                                        }
+                                    } catch (IOException e) {
+                                        log.warn("发送SSE事件失败: {}", e.getMessage());
                                     }
-                                } catch (IOException e) {
-                                    log.warn("发送SSE事件失败: {}", e.getMessage());
-                                }
-                            },
-                            error -> {
-                                // 处理错误：额度不足则标记，其他错误则直接报错
-                                log.warn("模型 {} 流式调用失败: {}", tryModel, error.getMessage());
-                                if (isQuotaError(error)) {
-                                    isQuota[0] = true;
-                                } else {
-                                    safeSend(emitter, "error", "AI服务调用失败，请稍后重试");
-                                    safeComplete(emitter, error);
-                                }
-                                synchronized (done) {
-                                    done[0] = true;
-                                    done.notify();
-                                }
-                            },
-                            () -> {
-                                // 流式完成：保存AI回复，发送完成事件
-                                try {
-                                    saveMessage(userId, finalConversationId, "assistant", fullResponse.toString());
-                                    emitter.send(SseEmitter.event()
-                                            .name("done")
-                                            .data(finalConversationId));
-                                    emitter.complete();
-                                } catch (IOException e) {
-                                    log.warn("发送完成事件失败: {}", e.getMessage());
-                                    safeComplete(emitter, null);
+                                },
+                                error -> {
+                                    // 处理错误：额度不足则标记，其他错误则直接报错
+                                    log.warn("模型 {} 流式调用失败: {}", tryModel, error.getMessage());
+                                    if (isQuotaError(error)) {
+                                        isQuota[0] = true;
+                                    } else {
+                                        safeSend(emitter, "error", "AI服务调用失败，请稍后重试");
+                                        safeComplete(emitter, error);
+                                    }
+                                    synchronized (done) {
+                                        done[0] = true;
+                                        done.notify();
+                                    }
+                                },
+                                () -> {
+                                    // 流式完成：保存AI回复，发送完成事件
+                                    try {
+                                        saveMessage(userId, finalConversationId, "assistant", fullResponse.toString());
+                                        emitter.send(SseEmitter.event()
+                                                .name("done")
+                                                .data(finalConversationId));
+                                        emitter.complete();
+                                    } catch (IOException e) {
+                                        log.warn("发送完成事件失败: {}", e.getMessage());
+                                        safeComplete(emitter, null);
                                 } finally {
                                     synchronized (done) {
                                         done[0] = true;
@@ -276,6 +290,10 @@ public class AiService {
                     : "AI服务暂时不可用，请稍后重试";
             safeSend(emitter, "error", errMsg);
             safeComplete(emitter, lastError != null ? lastError : new RuntimeException("所有模型不可用"));
+            } finally {
+                aiSemaphore.release();
+            }
+            // 执行完毕后提交完成事件
         });
 
         // 超时回调
@@ -302,6 +320,22 @@ public class AiService {
      */
     public ChatResponseDTO chatSync(Long userId, ChatRequestDTO dto) {
         checkApiKey();
+
+        // 并发限流：超出上限立即返回繁忙提示，避免拖垮外部AI服务
+        if (!aiSemaphore.tryAcquire()) {
+            throw new BusinessException("AI服务繁忙，请稍后再试");
+        }
+        try {
+            return doChatSync(userId, dto);
+        } finally {
+            aiSemaphore.release();
+        }
+    }
+
+    /**
+     * 同步对话核心逻辑（受并发信号量保护）
+     */
+    private ChatResponseDTO doChatSync(Long userId, ChatRequestDTO dto) {
 
         // 生成或使用已有的会话ID
         String conversationId = dto.getConversationId();

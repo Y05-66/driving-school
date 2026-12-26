@@ -7,7 +7,7 @@
   - 空状态更友好
 -->
 <template>
-  <view class="container">
+  <view class="container" :class="themeStore.themeClass">
     <!-- 空状态 -->
     <view v-if="lessonList.length === 0" class="empty-card">
       <view class="empty-illustration">
@@ -66,6 +66,8 @@
 </template>
 
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { get, put } from '../../utils/request'
@@ -184,7 +186,7 @@ onShow(fetchLessons)
 <style scoped>
 /* ====== 课时卡片 ====== */
 .lesson-card {
-  background: #fff; border-radius: 20rpx; padding: 28rpx; margin-bottom: 16rpx;
+  background: var(--bg-card); border-radius: 20rpx; padding: 28rpx; margin-bottom: 16rpx;
   box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.04);
   animation: slideUp 0.4s ease forwards; opacity: 0;
 }
@@ -193,8 +195,8 @@ onShow(fetchLessons)
 /* 顶部：日期 + 状态 */
 .lesson-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20rpx; }
 .lesson-date-row { display: flex; align-items: baseline; gap: 12rpx; }
-.lesson-date { font-size: 30rpx; font-weight: 700; color: #1a1a2e; }
-.lesson-weekday { font-size: 24rpx; color: #94a3b8; }
+.lesson-date { font-size: 30rpx; font-weight: 700; color: var(--text-primary); }
+.lesson-weekday { font-size: 24rpx; color: var(--text-muted); }
 
 /* 状态徽章 */
 .status-badge {
@@ -202,29 +204,29 @@ onShow(fetchLessons)
   padding: 8rpx 16rpx; border-radius: 20rpx;
 }
 .status-dot { width: 12rpx; height: 12rpx; border-radius: 50%; }
-.status-0 .status-dot { background: #f59e0b; } .status-0 { background: #fffbeb; }
-.status-1 .status-dot { background: #6366f1; } .status-1 { background: #eef2ff; }
-.status-2 .status-dot { background: #3b82f6; } .status-2 { background: #eff6ff; }
-.status-3 .status-dot { background: #10b981; } .status-3 { background: #ecfdf5; }
-.status-4 .status-dot { background: #94a3b8; } .status-4 { background: #f1f5f9; }
+.status-0 .status-dot { background: var(--warning); } .status-0 { background: var(--warning-bg); }
+.status-1 .status-dot { background: var(--indigo); } .status-1 { background: var(--indigo-bg); }
+.status-2 .status-dot { background: var(--primary); } .status-2 { background: var(--primary-bg); }
+.status-3 .status-dot { background: var(--success); } .status-3 { background: var(--success-bg); }
+.status-4 .status-dot { background: var(--text-muted); } .status-4 { background: var(--info-bg); }
 .status-text { font-size: 22rpx; font-weight: 600; }
-.status-0 .status-text { color: #f59e0b; }
-.status-1 .status-text { color: #6366f1; }
-.status-2 .status-text { color: #3b82f6; }
-.status-3 .status-text { color: #10b981; }
-.status-4 .status-text { color: #94a3b8; }
+.status-0 .status-text { color: var(--warning); }
+.status-1 .status-text { color: var(--indigo); }
+.status-2 .status-text { color: var(--primary); }
+.status-3 .status-text { color: var(--success); }
+.status-4 .status-text { color: var(--text-muted); }
 
 /* 时间信息 */
 .lesson-time-section {
   display: flex; align-items: center; gap: 16rpx;
-  background: #f8f9fc; border-radius: 14rpx; padding: 20rpx; margin-bottom: 20rpx;
+  background: var(--bg-input); border-radius: 14rpx; padding: 20rpx; margin-bottom: 20rpx;
 }
 .time-block { text-align: center; }
-.time-label { display: block; font-size: 20rpx; color: #94a3b8; margin-bottom: 4rpx; }
-.time-value { display: block; font-size: 30rpx; font-weight: 700; color: #1a1a2e; }
-.time-arrow { font-size: 28rpx; color: #cbd5e1; margin: 0 8rpx; }
-.hours-block { margin-left: auto; padding-left: 20rpx; border-left: 2rpx solid #e8eaf0; }
-.highlight { color: #6366f1; }
+.time-label { display: block; font-size: 20rpx; color: var(--text-muted); margin-bottom: 4rpx; }
+.time-value { display: block; font-size: 30rpx; font-weight: 700; color: var(--text-primary); }
+.time-arrow { font-size: 28rpx; color: var(--text-muted); margin: 0 8rpx; }
+.hours-block { margin-left: auto; padding-left: 20rpx; border-left: 2rpx solid var(--border); }
+.highlight { color: var(--indigo); }
 
 /* 操作按钮 */
 .lesson-actions { display: flex; gap: 16rpx; }
@@ -234,21 +236,21 @@ onShow(fetchLessons)
 }
 .action-btn::after { border: none; }
 .btn-icon { font-size: 24rpx; }
-.btn-confirm { background: #eef2ff; color: #6366f1; }
-.btn-complete { background: #ecfdf5; color: #10b981; }
-.btn-cancel { background: #fef2f2; color: #ef4444; }
+.btn-confirm { background: var(--indigo-bg); color: var(--indigo); }
+.btn-complete { background: var(--success-bg); color: var(--success); }
+.btn-cancel { background: var(--danger-bg); color: var(--danger); }
 
 /* 空状态 */
 .empty-card {
-  background: #fff; border-radius: 24rpx; padding: 80rpx 40rpx; text-align: center;
+  background: var(--bg-card); border-radius: 24rpx; padding: 80rpx 40rpx; text-align: center;
   box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.04);
 }
 .empty-illustration { margin-bottom: 24rpx; }
 .empty-emoji { font-size: 120rpx; }
-.empty-title { display: block; font-size: 32rpx; font-weight: 700; color: #1a1a2e; margin-bottom: 12rpx; }
-.empty-desc { display: block; font-size: 26rpx; color: #94a3b8; margin-bottom: 32rpx; }
+.empty-title { display: block; font-size: 32rpx; font-weight: 700; color: var(--text-primary); margin-bottom: 12rpx; }
+.empty-desc { display: block; font-size: 26rpx; color: var(--text-muted); margin-bottom: 32rpx; }
 .empty-btn {
-  background: linear-gradient(135deg, #6366f1, #818cf8); color: #fff; border: none;
+  background: linear-gradient(135deg, var(--indigo), var(--indigo-light)); color: var(--text-inverse); border: none;
   border-radius: 14rpx; font-size: 28rpx; font-weight: 600; height: 80rpx; line-height: 80rpx;
   padding: 0 48rpx; display: inline-block;
 }

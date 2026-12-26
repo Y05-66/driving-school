@@ -119,7 +119,12 @@ public class LessonService {
 
         // 第三步：设置初始状态为待确认并持久化
         lesson.setStatus(0);
-        lessonMapper.insert(lesson);
+        try {
+            lessonMapper.insert(lesson);
+        } catch (org.springframework.dao.DuplicateKeyException e) {
+            // 唯一约束兜底：并发时存在冲突（教练/车辆/学员同时段），返回清晰提示
+            throw new BusinessException("该时段已被预约，请选择其他时段");
+        }
     }
 
     /**

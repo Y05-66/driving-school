@@ -50,7 +50,7 @@
         <el-table-column prop="createTime" label="时间" width="170" />
         <!-- 请求参数列：灰色小字，溢出省略 -->
         <el-table-column prop="params" label="参数" min-width="150" show-overflow-tooltip>
-          <template #default="{ row }"><span style="font-size:12px;color:#64748b">{{ row.params || '-' }}</span></template>
+          <template #default="{ row }"><span style="font-size:12px;color:var(--text-placeholder,#64748b)">{{ row.params || '-' }}</span></template>
         </el-table-column>
       </el-table>
 
@@ -107,7 +107,7 @@ onMounted(fetchData)
 /* 卡片头部布局 */
 .card-header { display: flex; justify-content: space-between; align-items: center; }
 /* 卡片标题样式 */
-.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #1e293b; }
+.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text-color, #1e293b); }
 /* 数据表格圆角 */
 .data-table { border-radius: 8px; }
 /* 操作人单元格布局：头像和用户名水平排列 */
@@ -115,5 +115,5 @@ onMounted(fetchData)
 /* 分页栏布局 */
 .pagination-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
 /* 总记录数文字样式 */
-.total-text { font-size: 13px; color: #94a3b8; }
+.total-text { font-size: 13px; color: var(--text-secondary, #94a3b8); }
 </style>

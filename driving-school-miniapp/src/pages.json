@@ -39,80 +39,80 @@
       "path": "pages/login/login",
       "style": {
         "navigationBarTitleText": "登录",
-        "navigationBarBackgroundColor": "#4A7DFF",
-        "navigationBarTextStyle": "white"
+        "navigationBarBackgroundColor": "@navBgColor",
+        "navigationBarTextStyle": "@navTxtStyle"
       }
     },
     {
       "path": "pages/student/progress",
       "style": {
         "navigationBarTitleText": "学习进度",
-        "navigationBarBackgroundColor": "#4A7DFF",
-        "navigationBarTextStyle": "white"
+        "navigationBarBackgroundColor": "@navBgColor",
+        "navigationBarTextStyle": "@navTxtStyle"
       }
     },
     {
       "path": "pages/lesson/list",
       "style": {
         "navigationBarTitleText": "我的课时",
-        "navigationBarBackgroundColor": "#4A7DFF",
-        "navigationBarTextStyle": "white"
+        "navigationBarBackgroundColor": "@navBgColor",
+        "navigationBarTextStyle": "@navTxtStyle"
       }
     },
     {
       "path": "pages/lesson/book",
       "style": {
         "navigationBarTitleText": "预约课时",
-        "navigationBarBackgroundColor": "#4A7DFF",
-        "navigationBarTextStyle": "white"
+        "navigationBarBackgroundColor": "@navBgColor",
+        "navigationBarTextStyle": "@navTxtStyle"
       }
     },
     {
       "path": "pages/exam/list",
       "style": {
         "navigationBarTitleText": "考试安排",
-        "navigationBarBackgroundColor": "#4A7DFF",
-        "navigationBarTextStyle": "white"
+        "navigationBarBackgroundColor": "@navBgColor",
+        "navigationBarTextStyle": "@navTxtStyle"
       }
     },
     {
       "path": "pages/practice/index",
       "style": {
         "navigationBarTitleText": "在线刷题",
-        "navigationBarBackgroundColor": "#4A7DFF",
-        "navigationBarTextStyle": "white"
+        "navigationBarBackgroundColor": "@navBgColor",
+        "navigationBarTextStyle": "@navTxtStyle"
       }
     },
     {
       "path": "pages/practice/wrong",
       "style": {
         "navigationBarTitleText": "错题本",
-        "navigationBarBackgroundColor": "#4A7DFF",
-        "navigationBarTextStyle": "white"
+        "navigationBarBackgroundColor": "@navBgColor",
+        "navigationBarTextStyle": "@navTxtStyle"
       }
     },
     {
       "path": "pages/registration/index",
       "style": {
         "navigationBarTitleText": "在线报名",
-        "navigationBarBackgroundColor": "#4A7DFF",
-        "navigationBarTextStyle": "white"
+        "navigationBarBackgroundColor": "@navBgColor",
+        "navigationBarTextStyle": "@navTxtStyle"
       }
     },
     {
       "path": "pages/coach/schedule",
       "style": {
         "navigationBarTitleText": "排班管理",
-        "navigationBarBackgroundColor": "#4A7DFF",
-        "navigationBarTextStyle": "white"
+        "navigationBarBackgroundColor": "@navBgColor",
+        "navigationBarTextStyle": "@navTxtStyle"
       }
     },
     {
       "path": "pages/video/index",
       "style": {
         "navigationBarTitleText": "视频教学",
-        "navigationBarBackgroundColor": "#4A7DFF",
-        "navigationBarTextStyle": "white"
+        "navigationBarBackgroundColor": "@navBgColor",
+        "navigationBarTextStyle": "@navTxtStyle"
       }
     },
     {
@@ -127,48 +127,48 @@
       "path": "pages/finance/payment",
       "style": {
         "navigationBarTitleText": "我的缴费",
-        "navigationBarBackgroundColor": "#4A7DFF",
-        "navigationBarTextStyle": "white"
+        "navigationBarBackgroundColor": "@navBgColor",
+        "navigationBarTextStyle": "@navTxtStyle"
       }
     },
     {
       "path": "pages/survey/index",
       "style": {
         "navigationBarTitleText": "满意度调查",
-        "navigationBarBackgroundColor": "#4A7DFF",
-        "navigationBarTextStyle": "white"
+        "navigationBarBackgroundColor": "@navBgColor",
+        "navigationBarTextStyle": "@navTxtStyle"
       }
     },
     {
       "path": "pages/reminder/index",
       "style": {
         "navigationBarTitleText": "我的提醒",
-        "navigationBarBackgroundColor": "#4A7DFF",
-        "navigationBarTextStyle": "white"
+        "navigationBarBackgroundColor": "@navBgColor",
+        "navigationBarTextStyle": "@navTxtStyle"
       }
     },
     {
       "path": "pages/coach/students",
       "style": {
         "navigationBarTitleText": "我的学员",
-        "navigationBarBackgroundColor": "#4A7DFF",
-        "navigationBarTextStyle": "white"
+        "navigationBarBackgroundColor": "@navBgColor",
+        "navigationBarTextStyle": "@navTxtStyle"
       }
     },
     {
       "path": "pages/coach/lessons",
       "style": {
         "navigationBarTitleText": "我的课程",
-        "navigationBarBackgroundColor": "#4A7DFF",
-        "navigationBarTextStyle": "white"
+        "navigationBarBackgroundColor": "@navBgColor",
+        "navigationBarTextStyle": "@navTxtStyle"
       }
     },
     {
       "path": "pages/notification/list",
       "style": {
         "navigationBarTitleText": "通知公告",
-        "navigationBarBackgroundColor": "#4A7DFF",
-        "navigationBarTextStyle": "white"
+        "navigationBarBackgroundColor": "@navBgColor",
+        "navigationBarTextStyle": "@navTxtStyle"
       }
     },
     {
@@ -180,16 +180,16 @@
     }
   ],
   "globalStyle": {
-    "navigationBarTextStyle": "white",
+    "navigationBarTextStyle": "@navTxtStyle",
     "navigationBarTitleText": "驾校管理系统",
-    "navigationBarBackgroundColor": "#4A7DFF",
-    "backgroundColor": "#f5f7fa"
+    "navigationBarBackgroundColor": "@navBgColor",
+    "backgroundColor": "@bgColor"
   },
   "tabBar": {
-    "color": "#999",
-    "selectedColor": "#4A7DFF",
-    "backgroundColor": "#ffffff",
-    "borderStyle": "white",
+    "color": "@tabColor",
+    "selectedColor": "@tabSelectedColor",
+    "backgroundColor": "@tabBgColor",
+    "borderStyle": "@tabBorderStyle",
     "list": [
       {
         "pagePath": "pages/index/index",

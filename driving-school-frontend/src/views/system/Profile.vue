@@ -37,15 +37,36 @@
               <el-tag :type="roleTagType(userInfo.role)" size="small">{{ roleName(userInfo.role) }}</el-tag>
             </div>
           </div>
-          <!-- 详细信息描述列表 -->
-          <el-descriptions :column="1" border class="profile-desc">
-            <el-descriptions-item label="用户名">{{ userInfo.username }}</el-descriptions-item>
-            <el-descriptions-item label="姓名">{{ userInfo.realName || '-' }}</el-descriptions-item>
-            <el-descriptions-item label="电话">{{ userInfo.phone || '-' }}</el-descriptions-item>
-            <el-descriptions-item label="角色">
-              <el-tag :type="roleTagType(userInfo.role)" size="small">{{ roleName(userInfo.role) }}</el-tag>
-            </el-descriptions-item>
-          </el-descriptions>
+
+          <!-- 编辑状态：可编辑表单 -->
+          <el-form ref="infoFormRef" v-if="isEditing" :model="infoForm" :rules="infoRules" label-width="80px" class="profile-edit-form">
+            <el-form-item label="姓名" prop="realName">
+              <el-input v-model="infoForm.realName" placeholder="请输入真实姓名" maxlength="30" />
+            </el-form-item>
+            <el-form-item label="电话" prop="phone">
+              <el-input v-model="infoForm.phone" placeholder="请输入手机号码" maxlength="20" />
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" @click="handleSaveInfo" :loading="infoSubmitting">保存</el-button>
+              <el-button @click="cancelEdit">取消</el-button>
+            </el-form-item>
+          </el-form>
+
+          <!-- 非编辑状态：只读信息，点击区域任意位置进入编辑模式 -->
+          <template v-else>
+            <div class="profile-desc-wrap" @click="startEdit">
+              <!-- 详细信息描述列表 -->
+              <el-descriptions :column="1" border class="profile-desc">
+                <el-descriptions-item label="用户名">{{ userInfo.username }}</el-descriptions-item>
+                <el-descriptions-item label="姓名">{{ userInfo.realName || '-' }}</el-descriptions-item>
+                <el-descriptions-item label="电话">{{ userInfo.phone || '-' }}</el-descriptions-item>
+                <el-descriptions-item label="角色">
+                  <el-tag :type="roleTagType(userInfo.role)" size="small">{{ roleName(userInfo.role) }}</el-tag>
+                </el-descriptions-item>
+              </el-descriptions>
+              <div class="profile-edit-hint"><el-icon :size="14"><Edit /></el-icon><span>点击信息可编辑</span></div>
+            </div>
+          </template>
         </el-card>
       </el-col>
 
@@ -80,9 +101,9 @@
 import { ref, reactive, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '../../store/user'
-import { changePassword, uploadAvatar } from '../../api'
+import { changePassword, uploadAvatar, updateProfile } from '../../api'
 import { ElMessage } from 'element-plus'
-import { Camera } from '@element-plus/icons-vue'
+import { Camera, Edit } from '@element-plus/icons-vue'
 
 // ========== 路由与状态 ==========
 /** 路由实例，用于页面跳转 */
@@ -95,6 +116,66 @@ const userInfo = computed(() => userStore.userInfo)
 const submitting = ref(false)
 /** 文件输入框引用 */
 const fileInput = ref()
+
+// ========== 个人信息编辑相关 ==========
+/** 是否处于编辑模式 */
+const isEditing = ref(false)
+/** 个人信息表单的 DOM 引用，用于表单验证 */
+const infoFormRef = ref()
+/** 个人信息编辑的提交状态 */
+const infoSubmitting = ref(false)
+/** 个人信息表单数据：姓名和电话 */
+const infoForm = reactive({ realName: '', phone: '' })
+/**
+ * 个人信息表单验证规则
+ * - 姓名：必填
+ * - 电话：必填，且为11位手机号格式
+ */
+const infoRules = {
+  realName: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
+  phone: [
+    { required: true, message: '请输入电话', trigger: 'blur' },
+    { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号码', trigger: 'blur' }
+  ]
+}
+
+/**
+ * 进入编辑模式
+ * 将当前用户信息填充到表单中
+ */
+const startEdit = () => {
+  infoForm.realName = userStore.userInfo.realName || ''
+  infoForm.phone = userStore.userInfo.phone || ''
+  isEditing.value = true
+}
+
+/**
+ * 取消编辑
+ * 退出编辑模式，不保存任何修改
+ */
+const cancelEdit = () => {
+  isEditing.value = false
+}
+
+/**
+ * 保存个人信息编辑
+ * 流程：1.表单验证 -> 2.调用更新接口 -> 3.刷新用户信息 -> 4.退出编辑模式
+ */
+const handleSaveInfo = async () => {
+  try { await infoFormRef.value.validate() } catch { return }
+  infoSubmitting.value = true
+  try {
+    await updateProfile({ realName: infoForm.realName.trim(), phone: infoForm.phone.trim() })
+    // 刷新本地用户信息并持久化
+    await userStore.fetchUserInfo()
+    ElMessage.success('个人信息更新成功')
+    isEditing.value = false
+  } catch {
+    ElMessage.error('个人信息更新失败')
+  } finally {
+    infoSubmitting.value = false
+  }
+}
 
 // ========== 密码表单相关 ==========
 /** 密码表单的 DOM 引用，用于表单验证 */
@@ -204,7 +285,7 @@ const handleChangePwd = async () => {
 /* 覆盖卡片头部内边距 */
 .main-card :deep(.el-card__header) { padding: 16px 20px; }
 /* 卡片标题样式 */
-.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #1e293b; }
+.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text-color, #1e293b); }
 /* 用户头像和信息区域：水平排列 */
 .profile-header { display: flex; align-items: center; gap: 20px; margin-bottom: 24px; }
 
@@ -241,7 +322,26 @@ const handleChangePwd = async () => {
 /* 用户信息文字区域：垂直排列 */
 .profile-info { display: flex; flex-direction: column; gap: 6px; }
 /* 用户姓名样式：大号加粗 */
-.profile-name { font-size: 20px; font-weight: 700; color: #1e293b; }
+.profile-name { font-size: 20px; font-weight: 700; color: var(--text-color, #1e293b); }
 /* 描述列表标签列宽度 */
 .profile-desc :deep(.el-descriptions__label) { width: 80px; }
+/* 信息展示区域：可点击进入编辑模式 */
+.profile-desc-wrap { cursor: pointer; border-radius: 8px; }
+/* 鼠标悬停时高亮提示可编辑 */
+.profile-desc-wrap:hover { box-shadow: 0 0 0 1px var(--el-color-primary-light-5); }
+/* 编辑提示：默认隐藏，悬停显示在底部 */
+.profile-edit-hint {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--el-color-primary);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.profile-desc-wrap:hover .profile-edit-hint { opacity: 1; }
+/* 编辑表单最大宽度，与描述列表对齐 */
+.profile-edit-form { max-width: 320px; }
 </style>

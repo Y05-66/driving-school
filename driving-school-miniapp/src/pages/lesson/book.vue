@@ -7,7 +7,7 @@
   - 选择时间段（结束时间必须晚于开始时间）
 -->
 <template>
-  <view class="container">
+  <view class="container" :class="themeStore.themeClass">
     <view class="card">
       <text class="card-title">📅 预约课时</text>
 
@@ -58,6 +58,8 @@
 </template>
 
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref, reactive, onMounted } from 'vue'
 import { get, post } from '../../utils/request'
 
@@ -166,10 +168,10 @@ onMounted(async () => {
 /* 表单项（每行一个） */
 .form-item {
   padding: 24rpx 0;
-  border-bottom: 2rpx solid #f1f5f9;
+  border-bottom: 2rpx solid var(--border-light);
 }
-.form-label { display: block; font-size: 26rpx; color: #64748b; margin-bottom: 12rpx; }
-.picker-value { font-size: 28rpx; color: #1e293b; padding: 16rpx 0; }
+.form-label { display: block; font-size: 26rpx; color: var(--text-secondary); margin-bottom: 12rpx; }
+.picker-value { font-size: 28rpx; color: var(--text-primary); padding: 16rpx 0; }
 
 /* 提交按钮 */
 .btn-primary { margin-top: 40rpx; }

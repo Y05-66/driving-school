@@ -127,13 +127,37 @@ CREATE TABLE IF NOT EXISTS lesson (
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
     update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     deleted INT NOT NULL DEFAULT 0,
+    -- 生成列：仅有效预约（未取消）占用唯一索引，取消/删除后置NULL（NULL不参与唯一约束），避免取消后无法重新预约
+    active_slot_key VARCHAR(120) GENERATED ALWAYS AS (
+        CASE WHEN status <> 4 AND deleted = 0
+             THEN CONCAT_WS('|', coach_id, lesson_date, start_time, end_time)
+             ELSE NULL END
+    ) STORED,
+    -- 生成列：车辆维度碰撞兜底（vehicle_id可空，NULL时不参与）
+    active_vehicle_key VARCHAR(120) GENERATED ALWAYS AS (
+        CASE WHEN vehicle_id IS NOT NULL AND status <> 4 AND deleted = 0
+             THEN CONCAT_WS('|', vehicle_id, lesson_date, start_time, end_time)
+             ELSE NULL END
+    ) STORED,
+    -- 生成列：学员维度碰撞兜底（同一学员同时段不可重复约课）
+    active_student_key VARCHAR(120) GENERATED ALWAYS AS (
+        CASE WHEN status <> 4 AND deleted = 0
+             THEN CONCAT_WS('|', student_id, lesson_date, start_time, end_time)
+             ELSE NULL END
+    ) STORED,
     INDEX idx_student_id (student_id),
     INDEX idx_coach_id (coach_id),
     INDEX idx_lesson_date (lesson_date),
     INDEX idx_status (status),
     -- 复合索引：加速冲突检测和日历查询
     INDEX idx_coach_date_status (coach_id, lesson_date, status),
-    INDEX idx_student_date_status (student_id, lesson_date, status)
+    INDEX idx_student_date_status (student_id, lesson_date, status),
+    -- 唯一约束：同一教练同一时段只能有一条有效预约（防止并发抢时段双卖）
+    UNIQUE KEY uk_active_slot (active_slot_key),
+    -- 唯一约束：同一车辆同时段只能有一条有效预约（防止并发撞车双卖）
+    UNIQUE KEY uk_active_vehicle (active_vehicle_key),
+    -- 唯一约束：同一学员同时段只能有一条有效预约（防止并发双约）
+    UNIQUE KEY uk_active_student (active_student_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 考试安排表
@@ -167,7 +191,9 @@ CREATE TABLE IF NOT EXISTS exam_enrollment (
     INDEX idx_exam_id (exam_id),
     -- 复合索引：加速报名重复检查和名额统计
     INDEX idx_student_exam_status (student_id, exam_id, status),
-    INDEX idx_exam_status (exam_id, status)
+    INDEX idx_exam_status (exam_id, status),
+    -- 唯一约束：同一学员对同一考试只能报名一次（防止并发重复报名/超额，Enroll已捕获DuplicateKeyException）
+    UNIQUE KEY uk_student_exam (student_id, exam_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 收费记录表
@@ -239,6 +265,24 @@ CREATE TABLE IF NOT EXISTS coach_evaluation (
     deleted INT NOT NULL DEFAULT 0,
     INDEX idx_coach_id (coach_id),
     INDEX idx_student_id (student_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 教练排班表
+CREATE TABLE IF NOT EXISTS coach_schedule (
+    id BIGINT PRIMARY KEY,
+    coach_id BIGINT NOT NULL COMMENT '教练ID',
+    schedule_date DATE NOT NULL COMMENT '排班日期',
+    start_time TIME NOT NULL COMMENT '开始时间',
+    end_time TIME NOT NULL COMMENT '结束时间',
+    max_students INT NOT NULL DEFAULT 1 COMMENT '最大学员数',
+    booked_count INT NOT NULL DEFAULT 0 COMMENT '已预约学员数',
+    status INT NOT NULL DEFAULT 0 COMMENT '0可用 1已满 2已关闭',
+    remark VARCHAR(500) COMMENT '备注',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted INT NOT NULL DEFAULT 0,
+    INDEX idx_coach_id (coach_id),
+    INDEX idx_coach_date_status (coach_id, schedule_date, status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 车辆维修保养记录表
@@ -329,7 +373,9 @@ CREATE TABLE IF NOT EXISTS check_in (
     deleted INT NOT NULL DEFAULT 0,
     INDEX idx_lesson_id (lesson_id),
     INDEX idx_student_id (student_id),
-    INDEX idx_coach_id (coach_id)
+    INDEX idx_coach_id (coach_id),
+    -- 唯一约束：同一学员对同一课时只能有一条签到记录（防止并发重复签到）
+    UNIQUE KEY uk_lesson_student (lesson_id, student_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ====== P0: 自动提醒表 ======
@@ -455,10 +501,20 @@ CREATE TABLE IF NOT EXISTS practice_record (
     question_id BIGINT NOT NULL COMMENT '题目ID',
     student_answer VARCHAR(10) COMMENT '学员答案',
     is_correct INT COMMENT '0错误 1正确',
-    practice_time DATETIME NOT NULL COMMENT '答题时间',
+    practice_time INT COMMENT '答题用时（秒）',
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
     deleted INT NOT NULL DEFAULT 0,
     INDEX idx_student_id (student_id),
+    INDEX idx_question_id (question_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 题目收藏表
+CREATE TABLE IF NOT EXISTS practice_favorite (
+    id BIGINT PRIMARY KEY,
+    user_id BIGINT NOT NULL COMMENT '用户ID',
+    question_id BIGINT NOT NULL COMMENT '题目ID',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_user_id (user_id),
     INDEX idx_question_id (question_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -522,7 +578,33 @@ CREATE TABLE IF NOT EXISTS registration (
     INDEX idx_phone (phone),
     INDEX idx_status (status),
     INDEX idx_id_card (id_card),
-    INDEX idx_create_time (create_time)
+    INDEX idx_create_time (create_time),
+    -- 生成列：仅待审核(deleted+status)记录占用唯一索引，同手机号不能并发提交两条待审核申请；已审核/已驳回的历史记录不阻挡新提交
+    pending_phone VARCHAR(20) GENERATED ALWAYS AS (
+        CASE WHEN status = 0 AND deleted = 0 THEN phone ELSE NULL END
+    ) STORED,
+    -- 唯一约束：防止同一手机号并发提交多条待审核报名
+    UNIQUE KEY uk_pending_phone (pending_phone)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ====== 教学视频表 ======
+CREATE TABLE IF NOT EXISTS video (
+    id BIGINT PRIMARY KEY,
+    title VARCHAR(200) NOT NULL COMMENT '视频标题',
+    description VARCHAR(1000) COMMENT '视频描述',
+    subject VARCHAR(20) COMMENT '所属科目',
+    category VARCHAR(50) COMMENT '视频分类',
+    video_url VARCHAR(500) NOT NULL COMMENT '视频URL',
+    cover_url VARCHAR(500) COMMENT '封面图URL',
+    duration INT COMMENT '视频时长（秒）',
+    view_count INT NOT NULL DEFAULT 0 COMMENT '播放次数',
+    status INT NOT NULL DEFAULT 0 COMMENT '0下架 1上架',
+    sort_order INT NOT NULL DEFAULT 0 COMMENT '排序号',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted INT NOT NULL DEFAULT 0,
+    INDEX idx_subject (subject),
+    INDEX idx_status (status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ====== AI 聊天记录表 ======
@@ -543,10 +625,10 @@ CREATE TABLE IF NOT EXISTS `chat_history` (
 
 -- 初始账号 (密码: admin123/staff123/coach123/student123)
 INSERT INTO sys_user (id, username, password, real_name, role, status) VALUES
-(1, 'admin', '$2a$10$pkKgKRTitb/iWaF4eENIw.ApiITVvuRbWBZOPM1jkxQXzui1ROm46', 'Admin', 'ADMIN', 1),
-(2, 'staff', '$2a$12$FynukNjqOyFPiOlnaOOyP.HfirkUXgqwy.6tc3Ey3djYhqp9V8n5i', 'Staff Zhang', 'STAFF', 1),
-(3, 'coach', '$2a$12$XvGLVCujwSjmh1wcZLZa2udvgffMRISm7Y09FJYoZUjgYIGPFmL..', 'Coach Li', 'COACH', 1),
-(4, 'student', '$2a$12$ueW9tmCaxKuX8.zGpp4rdutWb5mwBYRUZasSC4aaBsiLhCMrnM9Hu', 'Zhang San', 'STUDENT', 1);
+(1, 'admin', '$2a$10$pkKgKRTitb/iWaF4eENIw.ApiITVvuRbWBZOPM1jkxQXzui1ROm46', '管理员', 'ADMIN', 1),
+(2, 'staff', '$2a$12$FynukNjqOyFPiOlnaOOyP.HfirkUXgqwy.6tc3Ey3djYhqp9V8n5i', '张敏', 'STAFF', 1),
+(3, 'coach', '$2a$12$XvGLVCujwSjmh1wcZLZa2udvgffMRISm7Y09FJYoZUjgYIGPFmL..', '李教练', 'COACH', 1),
+(4, 'student', '$2a$12$ueW9tmCaxKuX8.zGpp4rdutWb5mwBYRUZasSC4aaBsiLhCMrnM9Hu', '张三', 'STUDENT', 1);
 
 -- 初始课程配置
 INSERT INTO course (id, name, apply_type, total_hours, price_per_hour, description) VALUES

@@ -4,7 +4,7 @@
   - 教练端：今日课程、学员管理、工作统计
 -->
 <template>
-  <view class="page">
+  <view class="page" :class="themeStore.themeClass">
     <!-- 自定义导航栏 -->
     <view class="nav-bar" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="nav-content">
@@ -139,7 +139,7 @@
               </view>
             </swiper-item>
             <swiper-item>
-              <view class="banner-card" style="background: linear-gradient(135deg, #f093fb, #f5576c)">
+              <view class="banner-card" style="background: linear-gradient(135deg, #f093fb, var(--danger))">
                 <view class="banner-content">
                   <text class="banner-title">📝 科目一技巧</text>
                   <text class="banner-desc">掌握技巧，一次通过</text>
@@ -196,7 +196,7 @@
           </view>
           <view class="func-grid">
             <view class="func-item" @click="goTo('/pages/coach/students')">
-              <view class="func-icon-wrap" style="background: linear-gradient(135deg, #4A7DFF, #6B9BFF)">
+              <view class="func-icon-wrap" style="background: linear-gradient(135deg, var(--primary), var(--primary-light))">
                 <text class="func-emoji">👥</text>
               </view>
               <text class="func-name">我的学员</text>
@@ -214,7 +214,7 @@
               <text class="func-name">排班管理</text>
             </view>
             <view class="func-item" @click="goTo('/pages/reminder/index')">
-              <view class="func-icon-wrap" style="background: linear-gradient(135deg, #FFD93D, #FFEAA7)">
+              <view class="func-icon-wrap" style="background: linear-gradient(135deg, var(--warning), #FFEAA7)">
                 <text class="func-emoji">⏰</text>
               </view>
               <text class="func-name">我的提醒</text>
@@ -283,6 +283,8 @@
 </template>
 
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref, computed, onMounted } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { useUserStore } from '../../store/user'
@@ -421,30 +423,30 @@ onShow(async () => {
 </script>
 
 <style scoped>
-.page { min-height: 100vh; background: #f5f7fa; }
-.nav-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: linear-gradient(135deg, #4A7DFF, #6B9BFF); }
+.page { min-height: 100vh; background: var(--bg-page); }
+.nav-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: linear-gradient(135deg, var(--primary), var(--primary-light)); }
 .nav-content { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 30rpx; }
 .nav-left { display: flex; align-items: center; gap: 12rpx; }
 .logo-icon { width: 48rpx; height: 48rpx; background: rgba(255,255,255,0.2); border-radius: 12rpx; display: flex; align-items: center; justify-content: center; }
 .logo-text { font-size: 28rpx; }
-.nav-title { font-size: 34rpx; font-weight: 700; color: #fff; }
+.nav-title { font-size: 34rpx; font-weight: 700; color: var(--text-inverse); }
 .nav-right { position: relative; padding: 10rpx; }
 .nav-icon { font-size: 40rpx; }
-.notify-badge { position: absolute; top: 0; right: 0; background: #FF4757; border-radius: 20rpx; padding: 2rpx 10rpx; min-width: 32rpx; text-align: center; }
-.badge-text { font-size: 18rpx; color: #fff; font-weight: 600; }
+.notify-badge { position: absolute; top: 0; right: 0; background: var(--danger); border-radius: 20rpx; padding: 2rpx 10rpx; min-width: 32rpx; text-align: center; }
+.badge-text { font-size: 18rpx; color: var(--text-inverse); font-weight: 600; }
 .scroll-area { height: 100vh; }
 
 /* 学员端头部 */
-.header-section { background: linear-gradient(135deg, #4A7DFF, #6B9BFF); padding: 20rpx 30rpx 40rpx; border-radius: 0 0 40rpx 40rpx; position: relative; overflow: hidden; }
+.header-section { background: linear-gradient(135deg, var(--primary), var(--primary-light)); padding: 20rpx 30rpx 40rpx; border-radius: 0 0 40rpx 40rpx; position: relative; overflow: hidden; }
 .header-bg-decor { position: absolute; top: -40rpx; right: -40rpx; width: 200rpx; height: 200rpx; background: rgba(255,255,255,0.08); border-radius: 50%; }
 .user-greeting { display: flex; align-items: center; gap: 20rpx; margin-bottom: 24rpx; position: relative; z-index: 1; }
 .avatar-wrap { width: 90rpx; height: 90rpx; border-radius: 50%; overflow: hidden; flex-shrink: 0; border: 4rpx solid rgba(255,255,255,0.3); }
 .avatar-img { width: 100%; height: 100%; }
 .avatar-default { width: 100%; height: 100%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; }
-.avatar-letter { font-size: 40rpx; font-weight: 700; color: #fff; }
+.avatar-letter { font-size: 40rpx; font-weight: 700; color: var(--text-inverse); }
 .greeting-text { flex: 1; }
 .greeting-hello { display: block; font-size: 24rpx; color: rgba(255,255,255,0.8); }
-.greeting-name { display: block; font-size: 34rpx; font-weight: 700; color: #fff; margin-top: 4rpx; }
+.greeting-name { display: block; font-size: 34rpx; font-weight: 700; color: var(--text-inverse); margin-top: 4rpx; }
 
 /* 进度卡片 */
 .progress-card { background: rgba(255,255,255,0.15); border-radius: 24rpx; padding: 24rpx; position: relative; z-index: 1; }
@@ -452,9 +454,9 @@ onShow(async () => {
 .progress-title-row { display: flex; align-items: center; gap: 8rpx; }
 .progress-emoji { font-size: 24rpx; }
 .progress-label { font-size: 24rpx; color: rgba(255,255,255,0.9); }
-.progress-percent { font-size: 36rpx; font-weight: 800; color: #fff; }
+.progress-percent { font-size: 36rpx; font-weight: 800; color: var(--text-inverse); }
 .progress-bar-bg { height: 14rpx; background: rgba(255,255,255,0.2); border-radius: 7rpx; overflow: hidden; margin-bottom: 16rpx; }
-.progress-bar-fill { height: 100%; background: linear-gradient(90deg, #FFD93D, #FF6B6B); border-radius: 7rpx; }
+.progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--warning), #FF6B6B); border-radius: 7rpx; }
 .progress-subjects { display: flex; gap: 12rpx; }
 .subject-chip { display: flex; align-items: center; gap: 8rpx; padding: 6rpx 14rpx; border-radius: 16rpx; }
 .status-0 { background: rgba(255,255,255,0.15); }
@@ -470,69 +472,69 @@ onShow(async () => {
 .chip-text { font-size: 22rpx; font-weight: 600; }
 
 /* 教练端头部 */
-.coach-header { background: linear-gradient(135deg, #4A7DFF, #6B9BFF); padding: 20rpx 30rpx 30rpx; border-radius: 0 0 40rpx 40rpx; position: relative; overflow: hidden; }
+.coach-header { background: linear-gradient(135deg, var(--primary), var(--primary-light)); padding: 20rpx 30rpx 30rpx; border-radius: 0 0 40rpx 40rpx; position: relative; overflow: hidden; }
 .coach-bg-decor { position: absolute; top: -40rpx; right: -40rpx; width: 200rpx; height: 200rpx; background: rgba(255,255,255,0.08); border-radius: 50%; }
 .coach-info-row { display: flex; align-items: center; gap: 20rpx; margin-bottom: 24rpx; position: relative; z-index: 1; }
 .coach-info-text { flex: 1; }
-.coach-name { display: block; font-size: 34rpx; font-weight: 700; color: #fff; }
+.coach-name { display: block; font-size: 34rpx; font-weight: 700; color: var(--text-inverse); }
 .coach-role-tag { display: inline-block; background: rgba(255,255,255,0.2); padding: 4rpx 16rpx; border-radius: 12rpx; margin-top: 8rpx; }
-.coach-role-text { font-size: 22rpx; color: #fff; }
+.coach-role-text { font-size: 22rpx; color: var(--text-inverse); }
 .coach-stats { display: flex; align-items: center; background: rgba(255,255,255,0.15); border-radius: 20rpx; padding: 24rpx; position: relative; z-index: 1; }
 .coach-stat-item { flex: 1; text-align: center; }
-.coach-stat-num { display: block; font-size: 40rpx; font-weight: 800; color: #fff; }
+.coach-stat-num { display: block; font-size: 40rpx; font-weight: 800; color: var(--text-inverse); }
 .coach-stat-label { display: block; font-size: 22rpx; color: rgba(255,255,255,0.8); margin-top: 4rpx; }
 .coach-stat-divider { width: 2rpx; height: 50rpx; background: rgba(255,255,255,0.2); }
 
 /* 功能区 */
 .section { padding: 30rpx; }
 .section-header { display: flex; align-items: center; gap: 12rpx; margin-bottom: 20rpx; }
-.section-title { font-size: 30rpx; font-weight: 700; color: #1a1a2e; }
-.section-decor { width: 6rpx; height: 28rpx; background: linear-gradient(180deg, #4A7DFF, #6B9BFF); border-radius: 3rpx; }
-.section-more { font-size: 24rpx; color: #4A7DFF; margin-left: auto; }
+.section-title { font-size: 30rpx; font-weight: 700; color: var(--text-primary); }
+.section-decor { width: 6rpx; height: 28rpx; background: linear-gradient(180deg, var(--primary), var(--primary-light)); border-radius: 3rpx; }
+.section-more { font-size: 24rpx; color: var(--primary); margin-left: auto; }
 .func-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24rpx; }
 .func-item { display: flex; flex-direction: column; align-items: center; gap: 12rpx; }
 .func-icon-wrap { width: 100rpx; height: 100rpx; border-radius: 28rpx; display: flex; align-items: center; justify-content: center; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.08); }
 .func-emoji { font-size: 44rpx; }
-.func-name { font-size: 24rpx; font-weight: 600; color: #333; }
+.func-name { font-size: 24rpx; font-weight: 600; color: var(--text-primary); }
 
 /* Banner */
 .banner-section { padding: 0 30rpx 30rpx; }
 .banner-swiper { height: 200rpx; border-radius: 24rpx; overflow: hidden; }
 .banner-card { width: 100%; height: 100%; border-radius: 24rpx; padding: 30rpx; display: flex; justify-content: space-between; align-items: center; }
 .banner-content { flex: 1; }
-.banner-title { display: block; font-size: 30rpx; font-weight: 700; color: #fff; }
+.banner-title { display: block; font-size: 30rpx; font-weight: 700; color: var(--text-inverse); }
 .banner-desc { display: block; font-size: 24rpx; color: rgba(255,255,255,0.8); margin-top: 8rpx; }
 .banner-emoji { font-size: 70rpx; opacity: 0.3; }
 
 /* 课程列表 */
 .lesson-list { display: flex; flex-direction: column; gap: 16rpx; }
-.lesson-card { background: #fff; border-radius: 20rpx; padding: 24rpx; display: flex; align-items: center; gap: 16rpx; box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.04); }
-.lesson-time-badge { background: linear-gradient(135deg, #4A7DFF, #6B9BFF); padding: 12rpx 16rpx; border-radius: 12rpx; min-width: 80rpx; text-align: center; }
-.lesson-time-text { font-size: 26rpx; font-weight: 700; color: #fff; }
+.lesson-card { background: var(--bg-card); border-radius: 20rpx; padding: 24rpx; display: flex; align-items: center; gap: 16rpx; box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.04); }
+.lesson-time-badge { background: linear-gradient(135deg, var(--primary), var(--primary-light)); padding: 12rpx 16rpx; border-radius: 12rpx; min-width: 80rpx; text-align: center; }
+.lesson-time-text { font-size: 26rpx; font-weight: 700; color: var(--text-inverse); }
 .lesson-info { flex: 1; }
-.lesson-student { display: block; font-size: 28rpx; font-weight: 600; color: #1a1a2e; }
-.lesson-course { display: block; font-size: 22rpx; color: #999; margin-top: 6rpx; }
+.lesson-student { display: block; font-size: 28rpx; font-weight: 600; color: var(--text-primary); }
+.lesson-course { display: block; font-size: 22rpx; color: var(--text-muted); margin-top: 6rpx; }
 .lesson-status { padding: 6rpx 16rpx; border-radius: 16rpx; }
-.lesson-status.status-0 { background: #E8F0FE; }
-.lesson-status.status-0 .status-text { color: #4A7DFF; }
-.lesson-status.status-1 { background: #E8F5E9; }
-.lesson-status.status-1 .status-text { color: #4CAF50; }
-.lesson-status.status-3 { background: #F5F5F5; }
-.lesson-status.status-3 .status-text { color: #999; }
+.lesson-status.status-0 { background: var(--primary-bg); }
+.lesson-status.status-0 .status-text { color: var(--primary); }
+.lesson-status.status-1 { background: var(--success-bg); }
+.lesson-status.status-1 .status-text { color: var(--success); }
+.lesson-status.status-3 { background: var(--bg-muted); }
+.lesson-status.status-3 .status-text { color: var(--text-muted); }
 .status-text { font-size: 22rpx; font-weight: 600; }
 
 /* 通知 */
 .notify-list { display: flex; flex-direction: column; gap: 12rpx; }
-.notify-card { background: #fff; border-radius: 16rpx; padding: 20rpx; display: flex; align-items: center; gap: 16rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.03); }
-.notify-icon-bg { width: 60rpx; height: 60rpx; border-radius: 16rpx; background: #F0F4FF; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.notify-icon-bg.unread { background: #FFF0F0; }
+.notify-card { background: var(--bg-card); border-radius: 16rpx; padding: 20rpx; display: flex; align-items: center; gap: 16rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.03); }
+.notify-icon-bg { width: 60rpx; height: 60rpx; border-radius: 16rpx; background: var(--primary-bg); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.notify-icon-bg.unread { background: var(--danger-bg); }
 .notify-emoji { font-size: 28rpx; }
 .notify-body { flex: 1; min-width: 0; }
-.notify-title { display: block; font-size: 26rpx; font-weight: 600; color: #1a1a2e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.notify-time { display: block; font-size: 22rpx; color: #bbb; margin-top: 4rpx; }
-.notify-dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: #FF4757; flex-shrink: 0; }
+.notify-title { display: block; font-size: 26rpx; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notify-time { display: block; font-size: 22rpx; color: var(--text-muted); margin-top: 4rpx; }
+.notify-dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: var(--danger); flex-shrink: 0; }
 
 /* 底部 */
 .footer { text-align: center; padding: 30rpx 0; }
-.footer-text { font-size: 22rpx; color: #ccc; }
+.footer-text { font-size: 22rpx; color: var(--text-muted); }
 </style>

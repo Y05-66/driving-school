@@ -78,12 +78,14 @@ public class SecurityConfig {
                 // 配置 URL 访问权限
                 .authorizeHttpRequests(auth -> auth
                         // 登录和刷新令牌接口允许匿名访问
-                        .requestMatchers("/auth/login", "/auth/refresh").permitAll()
+                        .requestMatchers("/auth/login", "/auth/refresh", "/auth/logout").permitAll()
                         // 报名提交和状态查询允许匿名访问（小程序端）
                         .requestMatchers(HttpMethod.POST, "/registrations").permitAll()
                         .requestMatchers(HttpMethod.GET, "/registrations/status").permitAll()
                         // Swagger 文档接口允许匿名访问
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
+                        // Actuator 健康检查端点允许匿名访问（K8s/负载均衡存活探针）
+                        .requestMatchers("/actuator/health/**").permitAll()
                         // 头像静态资源允许匿名访问
                         .requestMatchers("/avatars/**").permitAll()
                         // 允许所有 OPTIONS 预检请求（CORS 预检）

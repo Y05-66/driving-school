@@ -4,8 +4,12 @@ import com.drivingschool.checkin.entity.CheckIn;
 import com.drivingschool.checkin.service.CheckInService;
 import com.drivingschool.common.exception.BusinessException;
 import com.drivingschool.common.result.R;
+import com.drivingschool.course.entity.Lesson;
+import com.drivingschool.course.service.LessonService;
 import com.drivingschool.student.entity.Student;
 import com.drivingschool.student.service.StudentService;
+import com.drivingschool.coach.entity.Coach;
+import com.drivingschool.coach.service.CoachService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -37,6 +41,10 @@ public class CheckInController {
     private final CheckInService checkInService;
     /** 学员服务，用于根据用户ID查找学员信息（IDOR防护） */
     private final StudentService studentService;
+    /** 课时服务，用于校验课时归属（教练只能操作自己的课时） */
+    private final LessonService lessonService;
+    /** 教练服务，用于根据用户ID查找教练信息 */
+    private final CoachService coachService;
 
     /**
      * 签到请求对象
@@ -89,6 +97,8 @@ public class CheckInController {
                 throw new BusinessException("无权为其他学员签到");
             }
         }
+        // COACH 角色：只能为自己负责的课时签到，防止越权操作其他教练的课时
+        checkCoachLessonAccess(authentication, lessonId);
         CheckIn checkIn = checkInService.checkIn(lessonId, request.getStudentId(), request.getCoachId(),
                 request.getLocation(), request.getCheckInType());
         return R.ok(checkIn);
@@ -120,6 +130,8 @@ public class CheckInController {
                 throw new BusinessException("无权为其他学员签退");
             }
         }
+        // COACH 角色：只能为自己负责的课时签退
+        checkCoachLessonAccess(authentication, lessonId);
         CheckIn checkIn = checkInService.checkOut(lessonId, request.getStudentId());
         return R.ok(checkIn);
     }
@@ -136,8 +148,33 @@ public class CheckInController {
     @Operation(summary = "获取课程签到记录")
     @GetMapping("/{lessonId}")
     @PreAuthorize("hasAnyRole('COACH','STAFF','ADMIN')")
-    public R<List<CheckIn>> getByLessonId(@PathVariable Long lessonId) {
+    public R<List<CheckIn>> getByLessonId(@PathVariable Long lessonId, Authentication authentication) {
+        // COACH 角色：只能查看自己负责课时的签到记录
+        checkCoachLessonAccess(authentication, lessonId);
         List<CheckIn> list = checkInService.getByLessonId(lessonId);
         return R.ok(list);
+    }
+
+    /**
+     * 校验教练课时归属
+     * <p>
+     * 教练角色只能访问自己负责的课时，防止通过直接构造课时ID越权操作。
+     * </p>
+     *
+     * @param authentication 当前认证信息
+     * @param lessonId       目标课时ID
+     * @throws BusinessException 教练无权访问该课时时抛出
+     */
+    private void checkCoachLessonAccess(Authentication authentication, Long lessonId) {
+        boolean isCoach = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_COACH"));
+        if (isCoach) {
+            Long userId = (Long) authentication.getPrincipal();
+            Coach coach = coachService.getByUserId(userId);
+            Lesson lesson = lessonService.getById(lessonId);
+            if (coach == null || lesson == null || !coach.getId().equals(lesson.getCoachId())) {
+                throw new BusinessException("无权操作此课时的签到");
+            }
+        }
     }
 }

@@ -24,7 +24,7 @@
     <div class="stat-row">
       <!-- 渠道总数统计卡片 -->
       <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:#eef2ff;color:#6366f1">
+        <div class="mini-stat-icon" style="background:rgba(99,102,241,0.12);color:#818cf8">
           <el-icon :size="18"><Connection /></el-icon>
         </div>
         <div>
@@ -34,7 +34,7 @@
       </div>
       <!-- 本月招生数统计卡片 -->
       <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:#ecfdf5;color:#10b981">
+        <div class="mini-stat-icon" style="background:rgba(16,185,129,0.12);color:#10b981">
           <el-icon :size="18"><UserFilled /></el-icon>
         </div>
         <div>
@@ -44,7 +44,7 @@
       </div>
       <!-- 平均转化率统计卡片 -->
       <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:#fffbeb;color:#f59e0b">
+        <div class="mini-stat-icon" style="background:rgba(245,158,11,0.12);color:#f59e0b">
           <el-icon :size="18"><TrendCharts /></el-icon>
         </div>
         <div>
@@ -54,7 +54,7 @@
       </div>
       <!-- 最佳渠道统计卡片 -->
       <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:#fef2f2;color:#ef4444">
+        <div class="mini-stat-icon" style="background:rgba(239,68,68,0.12);color:#ef4444">
           <el-icon :size="18"><Trophy /></el-icon>
         </div>
         <div>
@@ -145,8 +145,8 @@
         <!-- 单个学员成本列 -->
         <el-table-column label="单人成本" width="100" align="right">
           <template #default="{ row }">
-            <span v-if="row.costPerStudent" style="color:#94a3b8">¥{{ row.costPerStudent }}</span>
-            <span v-else style="color:#94a3b8">-</span>
+            <span v-if="row.costPerStudent" style="color:var(--text-secondary,#94a3b8)">¥{{ row.costPerStudent }}</span>
+            <span v-else style="color:var(--text-secondary,#94a3b8)">-</span>
           </template>
         </el-table-column>
         <!-- 状态标签列 -->
@@ -597,10 +597,10 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #fff;
+  background: var(--card-bg, #fff);
   border-radius: 10px;
   padding: 16px;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--border-color, #f1f5f9);
 }
 
 /* 统计图标容器：固定尺寸圆角方块 */
@@ -618,13 +618,13 @@ onMounted(() => {
 .mini-stat-value {
   font-size: 22px;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 
 /* 统计标签文字：小号灰色字体 */
 .mini-stat-label {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
   margin-top: 2px;
 }
 
@@ -652,7 +652,7 @@ onMounted(() => {
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 
 /* 搜索栏布局 */
@@ -687,7 +687,7 @@ onMounted(() => {
 /* 总记录数文字样式 */
 .total-text {
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
 }
 
 /* 统计容器 */
@@ -707,10 +707,10 @@ onMounted(() => {
 .stats-section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
   margin-bottom: 16px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--border-color, #f1f5f9);
 }
 
 /* 统计柱状图列表 */
@@ -731,7 +731,7 @@ onMounted(() => {
 .stats-bar-label {
   width: 80px;
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-placeholder, #64748b);
   text-align: right;
   flex-shrink: 0;
 }
@@ -740,7 +740,7 @@ onMounted(() => {
 .stats-bar-wrapper {
   flex: 1;
   height: 20px;
-  background: #f1f5f9;
+  background: var(--border-color, #f1f5f9);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -758,7 +758,7 @@ onMounted(() => {
   width: 50px;
   font-size: 13px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
   text-align: right;
 }
 </style>

@@ -5,10 +5,18 @@
 -->
 
 <template>
-  <!-- 收起状态：右侧触发条 -->
-  <div v-if="!expanded" class="ai-trigger" @click="expanded = true">
-    <el-icon size="20"><ChatDotRound /></el-icon>
-    <span class="trigger-text">AI 助手</span>
+  <!-- 收起状态：可拖动的 AI 图标 -->
+  <div
+    v-if="!expanded"
+    class="ai-trigger"
+    :class="{ dragging }"
+    :style="{ left: x + 'px', top: y + 'px' }"
+    @mousedown.stop.prevent="onMouseDown"
+    @click.stop="goAi"
+  >
+    <span class="trigger-ai">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.92 5.01C18.72 4.42 18.16 4 17.5 4h-11c-.66 0-1.21.42-1.42 1.01L3 11v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 15c-.83 0-1.5-.67-1.5-1.5S5.67 12 6.5 12s1.5.67 1.5 1.5S7.33 15 6.5 15zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 10l1.5-4.5h11L19 10H5z"></path></svg>
+    </span>
   </div>
 
   <!-- 展开状态：完整聊天面板 -->
@@ -16,7 +24,7 @@
     <!-- 面板头部 -->
     <div class="panel-header">
       <div class="panel-title">
-        <el-icon size="18" color="#10b981"><ChatDotRound /></el-icon>
+        <el-icon size="18" color="var(--success, #10b981)"><ChatDotRound /></el-icon>
         <span>AI 助手</span>
       </div>
       <div class="panel-actions">
@@ -145,7 +153,7 @@
 </template>
 
 <script setup>
-import { ref, watch, nextTick, computed, onUnmounted } from 'vue'
+import { ref, watch, nextTick, computed, onMounted, onUnmounted } from 'vue'
 import { useUserStore } from '../store/user'
 import { getAiConversations, getAiConversationHistory, getAiModels, deleteAiConversation } from '../api'
 import { ElMessage } from 'element-plus'
@@ -157,6 +165,17 @@ const userStore = useUserStore()
 
 /** 面板是否展开 */
 const expanded = ref(false)
+/** AI 图标当前位置 */
+const x = ref(0)
+const y = ref(0)
+/** 是否正在拖拽 */
+const dragging = ref(false)
+/** 拖拽辅助变量 */
+let startCx = 0
+let startCy = 0
+let moveX = 0
+let moveY = 0
+let moved = false
 /** 消息列表，每条消息包含 { role, content, time, model } */
 const messages = ref([])
 /** 输入框内容 */
@@ -218,6 +237,95 @@ onUnmounted(() => {
     abortController = null
   }
 })
+
+const ICON_SIZE = 52
+const STORAGE_KEY = 'ai-float-pos'
+
+/** 初始化 AI 图标位置：优先读取上次拖动位置，否则默认右下角 */
+function initPosition() {
+  const w = window.innerWidth
+  const h = window.innerHeight
+  let saved = null
+  try {
+    saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')
+  } catch {}
+  if (saved && typeof saved.x === 'number' && typeof saved.y === 'number') {
+    x.value = saved.x
+    y.value = saved.y
+  } else {
+    x.value = w - ICON_SIZE - 16
+    y.value = h - ICON_SIZE - 16
+  }
+  x.value = Math.min(Math.max(x.value, 4), Math.max(w - ICON_SIZE - 4, 0))
+  y.value = Math.min(Math.max(y.value, 4), Math.max(h - ICON_SIZE - 4, 0))
+}
+
+onMounted(() => {
+  initPosition()
+  window.addEventListener('resize', initPosition)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', initPosition)
+  window.removeEventListener('mousemove', onWindowMove)
+  window.removeEventListener('mouseup', onWindowUp)
+})
+
+/** 拖拽边界限制：保证图标不出视口，但允许停留在任何位置 */
+function clampPos() {
+  const w = window.innerWidth
+  const h = window.innerHeight
+  x.value = Math.min(Math.max(x.value, 4), Math.max(w - ICON_SIZE - 4, 0))
+  y.value = Math.min(Math.max(y.value, 4), Math.max(h - ICON_SIZE - 4, 0))
+}
+
+/** 开始拖拽：记录按下位置并绑定全局移动事件 */
+const onMouseDown = (e) => {
+  moved = false
+  dragging.value = true
+  startCx = e.clientX
+  startCy = e.clientY
+  moveX = x.value
+  moveY = y.value
+  window.addEventListener('mousemove', onWindowMove)
+  window.addEventListener('mouseup', onWindowUp)
+}
+
+/** 全局移动：跟随鼠标，可拖到屏幕任意位置 */
+const onWindowMove = (e) => {
+  if (!dragging.value) return
+  const dx = e.clientX - startCx
+  const dy = e.clientY - startCy
+  if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+    moved = true
+  }
+  x.value = moveX + dx
+  y.value = moveY + dy
+  clampPos()
+}
+
+/** 全局松开：停在当前位置并持久化 */
+const onWindowUp = () => {
+  if (!dragging.value) return
+  dragging.value = false
+  window.removeEventListener('mousemove', onWindowMove)
+  window.removeEventListener('mouseup', onWindowUp)
+  clampPos()
+  if (moved) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ x: x.value, y: y.value }))
+    } catch {}
+  }
+}
+
+/** 点击 AI 图标：拖拽结束后忽略本次点击，否则展开面板 */
+const goAi = () => {
+  if (moved) {
+    moved = false
+    return
+  }
+  expanded.value = true
+}
 
 /** @description 加载可用模型列表，确保当前选中模型在列表中 */
 const loadModels = async () => {
@@ -426,33 +534,39 @@ const renderMd = (text) => {
 /* ===== 收起触发条 ===== */
 .ai-trigger {
   position: fixed;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 44px;
-  background: linear-gradient(135deg, #6366f1, #818cf8);
-  color: #fff;
-  border-radius: 12px 0 0 12px;
-  padding: 16px 8px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary, #6366f1), var(--primary-light, #818cf8));
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  box-shadow: -2px 0 12px rgba(99, 102, 241, 0.3);
-  transition: width 0.3s ease;
-  z-index: 1000;
+  justify-content: center;
+  cursor: grab;
+  box-shadow: var(--shadow-primary, 0 4px 16px rgba(99, 102, 241, 0.35));
+  z-index: 1001;
+  user-select: none;
+  touch-action: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .ai-trigger:hover {
-  width: 52px;
+  box-shadow: var(--shadow-primary, 0 6px 20px rgba(99, 102, 241, 0.45));
 }
 
-.trigger-text {
-  writing-mode: vertical-rl;
-  font-size: 12px;
-  letter-spacing: 2px;
-  font-weight: 600;
+.ai-trigger.dragging {
+  cursor: grabbing;
+  transform: scale(0.92);
+  transition: none;
+}
+
+.trigger-ai {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-family: Arial, 'PingFang SC', sans-serif;
+  line-height: 1;
+  user-select: none;
 }
 
 /* ===== 展开聊天面板 ===== */
@@ -462,7 +576,7 @@ const renderMd = (text) => {
   top: 0;
   bottom: 0;
   width: 400px;
-  background: #fff;
+  background: var(--card-bg, #fff);
   box-shadow: -4px 0 24px rgba(0, 0, 0, 0.12);
   display: flex;
   flex-direction: column;
@@ -481,8 +595,8 @@ const renderMd = (text) => {
   align-items: center;
   justify-content: space-between;
   padding: 14px 20px;
-  border-bottom: 1px solid #e5e7eb;
-  background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
+  background: var(--card-bg, #fff);
 }
 
 .panel-title {
@@ -491,7 +605,7 @@ const renderMd = (text) => {
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 
 .panel-actions {
@@ -501,7 +615,7 @@ const renderMd = (text) => {
 
 .action-btn {
   font-size: 16px;
-  color: #64748b;
+  color: var(--text-secondary, #64748b);
   cursor: pointer;
   padding: 4px;
   border-radius: 6px;
@@ -509,8 +623,8 @@ const renderMd = (text) => {
 }
 
 .action-btn:hover {
-  background: #e2e8f0;
-  color: #1e293b;
+  background: var(--border-color, #e2e8f0);
+  color: var(--text-color, #1e293b);
 }
 
 /* 工具栏：模型选择 + 历史 */
@@ -519,7 +633,7 @@ const renderMd = (text) => {
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
 }
 
 .model-select {
@@ -542,7 +656,7 @@ const renderMd = (text) => {
 
 .model-desc {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
   margin-top: 2px;
 }
 
@@ -566,13 +680,13 @@ const renderMd = (text) => {
 .welcome-title {
   font-size: 16px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
   margin-bottom: 4px;
 }
 
 .welcome-desc {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
   margin-bottom: 20px;
 }
 
@@ -584,8 +698,8 @@ const renderMd = (text) => {
 
 .suggestion-item {
   padding: 10px 14px;
-  background: #eef2ff;
-  color: #6366f1;
+  background: var(--primary-bg, #eef2ff);
+  color: var(--primary, #6366f1);
   border-radius: 10px;
   font-size: 12px;
   cursor: pointer;
@@ -594,7 +708,7 @@ const renderMd = (text) => {
 }
 
 .suggestion-item:hover {
-  background: #6366f1;
+  background: var(--primary, #6366f1);
   color: #fff;
 }
 
@@ -623,11 +737,11 @@ const renderMd = (text) => {
 }
 
 .msg-avatar.user {
-  background: #6366f1;
+  background: var(--primary, #6366f1);
 }
 
 .msg-avatar.assistant {
-  background: #10b981;
+  background: var(--success, #10b981);
 }
 
 .msg-body {
@@ -643,20 +757,20 @@ const renderMd = (text) => {
 }
 
 .msg-bubble.user {
-  background: #6366f1;
+  background: var(--primary, #6366f1);
   color: #fff;
   border-top-right-radius: 4px;
 }
 
 .msg-bubble.assistant {
-  background: #f5f7fa;
-  color: #1e293b;
+  background: var(--card-bg, #f5f7fa);
+  color: var(--text-color, #1e293b);
   border-top-left-radius: 4px;
 }
 
 .msg-time {
   font-size: 10px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
   margin-top: 3px;
   display: flex;
   align-items: center;
@@ -668,11 +782,11 @@ const renderMd = (text) => {
 }
 
 .msg-model {
-  background: #e2e8f0;
+  background: var(--border-color, #e2e8f0);
   padding: 1px 6px;
   border-radius: 4px;
   font-size: 9px;
-  color: #64748b;
+  color: var(--text-secondary, #64748b);
 }
 
 .md :deep(strong) {
@@ -680,7 +794,7 @@ const renderMd = (text) => {
 }
 
 .md :deep(code) {
-  background: rgba(0, 0, 0, 0.06);
+  background: var(--border-color, rgba(0, 0, 0, 0.06));
   padding: 1px 5px;
   border-radius: 4px;
   font-family: monospace;
@@ -698,7 +812,7 @@ const renderMd = (text) => {
 .dot {
   width: 7px;
   height: 7px;
-  background: #94a3b8;
+  background: var(--text-secondary, #94a3b8);
   border-radius: 50%;
   animation: bounce 1.4s infinite;
 }
@@ -738,14 +852,14 @@ const renderMd = (text) => {
 }
 
 .conv-delete {
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
   cursor: pointer;
   flex-shrink: 0;
   transition: color 0.2s;
 }
 
 .conv-delete:hover {
-  color: #ef4444;
+  color: var(--danger, #ef4444);
 }
 
 /* 输入区 */
@@ -754,7 +868,7 @@ const renderMd = (text) => {
   align-items: flex-end;
   gap: 10px;
   padding: 12px 16px;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--border-color, #e5e7eb);
 }
 
 .input-area :deep(.el-textarea__inner) {

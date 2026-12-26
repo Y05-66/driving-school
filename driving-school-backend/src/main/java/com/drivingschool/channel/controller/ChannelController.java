@@ -52,6 +52,7 @@ public class ChannelController {
      */
     @Operation(summary = "查询所有渠道")
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     public R<List<Channel>> listChannels() {
         List<Channel> channels = channelService.listChannels();
         return R.ok(channels);

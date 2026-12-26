@@ -70,7 +70,12 @@ public class CheckInService extends ServiceImpl<CheckInMapper, CheckIn> {
         checkIn.setCheckInType(checkInType != null ? checkInType : 1); // 默认扫码签到
         checkIn.setStatus(1); // 已签到
 
-        this.save(checkIn);
+        try {
+            this.save(checkIn);
+        } catch (org.springframework.dao.DuplicateKeyException e) {
+            // 唯一约束兜底：并发重复签到时只保留一条记录
+            throw new BusinessException("该学员对此课程已有签到记录");
+        }
         return checkIn;
     }
 

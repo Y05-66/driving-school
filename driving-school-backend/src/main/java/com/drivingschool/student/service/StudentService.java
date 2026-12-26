@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.Period;
+import java.util.List;
 
 /**
  * 学员管理服务类
@@ -51,13 +52,38 @@ public class StudentService {
      */
     public Page<Student> page(Page<Student> page, String name, String idCard, String phone,
                               Integer status, String applyType) {
+        return page(page, name, idCard, phone, status, applyType, null);
+    }
+
+    /**
+     * 分页查询学员列表（支持行级数据过滤）
+     *
+     * @param page      分页参数对象
+     * @param name      学员姓名（模糊查询，可选）
+     * @param idCard    身份证号（模糊查询，可选）
+     * @param phone     手机号（模糊查询，可选）
+     * @param status    学员状态（可选：0-待审核 1-在学 2-已毕业 3-已退学）
+     * @param applyType 报考车型类型（可选，如"C1"、"C2"等）
+     * @param studentIds 学员ID白名单（不为null时仅返回名单内的学员，用于教练角色过滤）
+     * @return 分页结果，按创建时间降序排列
+     */
+    public Page<Student> page(Page<Student> page, String name, String idCard, String phone,
+                              Integer status, String applyType, List<Long> studentIds) {
         LambdaQueryWrapper<Student> wrapper = new LambdaQueryWrapper<>();
         wrapper.like(name != null, Student::getName, name)
                 .like(idCard != null, Student::getIdCard, idCard)
                 .like(phone != null, Student::getPhone, phone)
                 .eq(status != null, Student::getStatus, status)
-                .eq(applyType != null, Student::getApplyType, applyType)
-                .orderByDesc(Student::getCreateTime);
+                .eq(applyType != null, Student::getApplyType, applyType);
+        if (studentIds != null) {
+            if (studentIds.isEmpty()) {
+                // 教练名下无学员时直接返回空结果
+                wrapper.eq(Student::getId, -1L);
+            } else {
+                wrapper.in(Student::getId, studentIds);
+            }
+        }
+        wrapper.orderByDesc(Student::getCreateTime);
         Page<Student> studentPage = studentMapper.selectPage(page, wrapper);
         studentPage.setSize(page.getSize());
         studentPage.setCurrent(page.getCurrent());
@@ -213,6 +239,74 @@ public class StudentService {
     }
 
     /**
+     * 批量获取未绑定账号的学员列表
+     * <p>
+     * 用于用户管理中为STUDENT角色账号选择关联的学员实体。
+     * </p>
+     *
+     * @return userId为空的学员列表
+     */
+    public List<Student> listUnbound() {
+        return studentMapper.selectList(
+                new LambdaQueryWrapper<Student>().isNull(Student::getUserId)
+        );
+    }
+
+    /**
+     * 将系统账号绑定到学员实体
+     * <p>
+     * 用于修复账号与业务实体之间的关联，校验要点：
+     * 1. 学员实体必须存在
+     * 2. 学员尚未绑定其他账号
+     * 3. 目标账号必须存在且角色为STUDENT
+     * </p>
+     *
+     * @param studentId 学员ID
+     * @param userId    系统账号ID
+     * @throws BusinessException 校验不通过时抛出
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void bindUser(Long studentId, Long userId) {
+        Student student = studentMapper.selectById(studentId);
+        if (student == null) {
+            throw new BusinessException("学员不存在");
+        }
+        if (student.getUserId() != null) {
+            throw new BusinessException("该学员已绑定账号");
+        }
+        SysUser user = sysUserService.getById(userId);
+        if (user == null) {
+            throw new BusinessException("账号不存在");
+        }
+        if (!"STUDENT".equals(user.getRole())) {
+            throw new BusinessException("账号角色不是学员，无法绑定");
+        }
+        student.setUserId(userId);
+        studentMapper.updateById(student);
+    }
+
+    /**
+     * 解除账号与学员实体的绑定
+     * <p>
+     * 由账号ID反查其绑定的学员记录并清空user_id。
+     * </p>
+     *
+     * @param userId 系统账号ID
+     * @throws BusinessException 账号未绑定时抛出
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void unbindUser(Long userId) {
+        Student student = studentMapper.selectOne(
+                new LambdaQueryWrapper<Student>().eq(Student::getUserId, userId)
+        );
+        if (student == null) {
+            throw new BusinessException("该账号未绑定学员");
+        }
+        student.setUserId(null);
+        studentMapper.updateById(student);
+    }
+
+    /**
      * 获取学员统计数据
      * <p>
      * 统计各状态的学员数量，用于PC端仪表盘展示。
@@ -221,12 +315,42 @@ public class StudentService {
      * @return 统计数据Map：total、pending、studying、graduated、withdrawn
      */
     public java.util.Map<String, Long> getStats() {
+        return getStats(null);
+    }
+
+    /**
+     * 获取学员统计数据（支持行级数据过滤）
+     * <p>
+     * 统计各状态的学员数量，用于PC端仪表盘展示。
+     * 教练角色调用时仅统计其名下学员。
+     * </p>
+     *
+     * @param studentIds 学员ID白名单（不为null时仅统计名单内的学员）
+     * @return 统计数据Map：total、pending、studying、graduated、withdrawn
+     */
+    public java.util.Map<String, Long> getStats(List<Long> studentIds) {
+        LambdaQueryWrapper<Student> whitelist = new LambdaQueryWrapper<>();
+        if (studentIds != null) {
+            if (studentIds.isEmpty()) {
+                whitelist.eq(Student::getId, -1L);
+            } else {
+                whitelist.in(Student::getId, studentIds);
+            }
+        }
         java.util.Map<String, Long> stats = new java.util.HashMap<>();
-        stats.put("total", studentMapper.selectCount(null));
-        stats.put("pending", studentMapper.selectCount(new LambdaQueryWrapper<Student>().eq(Student::getStatus, 0)));
-        stats.put("studying", studentMapper.selectCount(new LambdaQueryWrapper<Student>().eq(Student::getStatus, 1)));
-        stats.put("graduated", studentMapper.selectCount(new LambdaQueryWrapper<Student>().eq(Student::getStatus, 2)));
-        stats.put("withdrawn", studentMapper.selectCount(new LambdaQueryWrapper<Student>().eq(Student::getStatus, 3)));
+        stats.put("total", studentMapper.selectCount(whitelist));
+        stats.put("pending", studentMapper.selectCount(
+                new LambdaQueryWrapper<Student>().eq(Student::getStatus, 0)
+                        .in(studentIds != null && !studentIds.isEmpty(), Student::getId, studentIds)));
+        stats.put("studying", studentMapper.selectCount(
+                new LambdaQueryWrapper<Student>().eq(Student::getStatus, 1)
+                        .in(studentIds != null && !studentIds.isEmpty(), Student::getId, studentIds)));
+        stats.put("graduated", studentMapper.selectCount(
+                new LambdaQueryWrapper<Student>().eq(Student::getStatus, 2)
+                        .in(studentIds != null && !studentIds.isEmpty(), Student::getId, studentIds)));
+        stats.put("withdrawn", studentMapper.selectCount(
+                new LambdaQueryWrapper<Student>().eq(Student::getStatus, 3)
+                        .in(studentIds != null && !studentIds.isEmpty(), Student::getId, studentIds)));
         return stats;
     }
 }

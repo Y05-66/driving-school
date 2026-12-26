@@ -57,7 +57,7 @@
             <!-- 标记已读按钮：仅未读通知可见 -->
             <el-button link type="primary" size="small" @click="handleRead(row)" v-if="row.isRead===0">已读</el-button>
             <!-- 删除按钮 -->
-            <el-button link type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <el-button link type="danger" size="small" @click="handleDelete(row)" v-if="['ADMIN','STAFF'].includes(role)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -265,13 +265,13 @@ onMounted(fetchData)
 /* 卡片头部布局 */
 .card-header { display: flex; justify-content: space-between; align-items: center; }
 /* 卡片标题样式 */
-.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #1e293b; }
+.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text-color, #1e293b); }
 /* 数据表格圆角 */
 .data-table { border-radius: 8px; }
 /* 未读通知行的背景色：浅蓝白色高亮 */
-.data-table :deep(.unread-row) { background: #fafbff; }
+.data-table :deep(.unread-row) { background: var(--primary-bg, #fafbff); }
 /* 分页栏布局 */
 .pagination-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
 /* 总记录数文字样式 */
-.total-text { font-size: 13px; color: #94a3b8; }
+.total-text { font-size: 13px; color: var(--text-secondary, #94a3b8); }
 </style>

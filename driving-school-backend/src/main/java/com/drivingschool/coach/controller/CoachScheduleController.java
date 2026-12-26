@@ -116,6 +116,7 @@ public class CoachScheduleController {
      */
     @Operation(summary = "教练可用时段")
     @GetMapping("/coach/{coachId}")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF','COACH','STUDENT')")
     public R<List<CoachSchedule>> getCoachSlots(@PathVariable Long coachId) {
         return R.ok(scheduleService.getAvailableSlots(coachId));
     }

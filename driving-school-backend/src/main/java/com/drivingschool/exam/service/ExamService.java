@@ -4,17 +4,24 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.drivingschool.common.constant.Constants;
 import com.drivingschool.common.exception.BusinessException;
+import com.drivingschool.exam.dto.ExamEnrollmentVO;
 import com.drivingschool.exam.entity.Exam;
 import com.drivingschool.exam.entity.ExamEnrollment;
 import com.drivingschool.exam.mapper.ExamEnrollmentMapper;
 import com.drivingschool.exam.mapper.ExamMapper;
+import com.drivingschool.student.entity.Student;
+import com.drivingschool.student.mapper.StudentMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * 考试管理服务类
@@ -35,6 +42,8 @@ public class ExamService {
     private final ExamMapper examMapper;
     /** 考试报名记录数据访问层 */
     private final ExamEnrollmentMapper enrollmentMapper;
+    /** 学员数据访问层（用于组装报名记录中的学员姓名） */
+    private final StudentMapper studentMapper;
 
     /**
      * 分页查询考试安排列表
@@ -90,9 +99,10 @@ public class ExamService {
      */
     @Transactional(rollbackFor = Exception.class)
     public void enroll(Long examId, Long studentId) {
-        // 采用乐观策略：先做业务校验，依赖数据库唯一约束（DuplicateKeyException）防止并发超额。
-        // 不使用synchronized块，避免与@Transactional组合导致死锁和内存泄漏（锁映射无界增长）。
-        Exam exam = examMapper.selectById(examId);
+        // 悲观锁：锁定考试行，使同一场考试的并发报名在数据库行锁层面串行化，
+        // 名额统计（enrolledCount >= maxCandidates）不再存在TOCTOU窗口。
+        // 配合 uk_student_exam 唯一约束（防同一学员并发重复报名）构成完整兜底。
+        Exam exam = examMapper.selectByIdForUpdate(examId);
         if (exam == null) {
             throw new BusinessException("考试安排不存在");
         }
@@ -108,7 +118,7 @@ public class ExamService {
             throw new BusinessException("已报名该考试，不可重复报名");
         }
 
-        // 检查考试名额是否已满（存在小的TOCTOU窗口，由DuplicateKeyException兜底）
+        // 检查考试名额是否已满（考试行已被本事务悲观锁锁定，并发报名串行化，此处统计准确）
         long enrolledCount = enrollmentMapper.selectCount(
                 new LambdaQueryWrapper<ExamEnrollment>()
                         .eq(ExamEnrollment::getExamId, examId)
@@ -221,6 +231,78 @@ public class ExamService {
                 .eq(status != null, ExamEnrollment::getStatus, status)
                 .orderByDesc(ExamEnrollment::getApplyTime);
         return enrollmentMapper.selectPage(page, wrapper);
+    }
+
+    /**
+     * 分页查询考试报名记录（行级过滤 + 关联信息组装）
+     * <p>
+     * 支持按学员ID白名单进行行级过滤（如教练仅能查看名下学员的报名记录），
+     * 并同时关联考试安排与学员信息，返回可直接展示的视图对象。
+     * </p>
+     *
+     * @param page       分页参数对象
+     * @param examId     考试安排ID（可选筛选条件）
+     * @param status     报名状态（可选：0-待审核 1-已通过 2-未通过）
+     * @param studentIds 学员ID白名单（为空集合时直接返回空结果，null表示不过滤）
+     * @return 分页结果，记录为包含考试与学员信息的报名记录视图
+     */
+    public Page<ExamEnrollmentVO> enrollmentPageWithInfo(Page<ExamEnrollmentVO> page, Long examId, Integer status,
+                                                         List<Long> studentIds) {
+        if (studentIds != null && studentIds.isEmpty()) {
+            return page;
+        }
+        // 分页查询报名记录（使用 ExamEnrollment 做原始分页查询）
+        Page<ExamEnrollment> rawPage = new Page<>(page.getCurrent(), page.getSize());
+        LambdaQueryWrapper<ExamEnrollment> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(examId != null, ExamEnrollment::getExamId, examId)
+                .in(studentIds != null, ExamEnrollment::getStudentId, studentIds)
+                .eq(status != null, ExamEnrollment::getStatus, status)
+                .orderByDesc(ExamEnrollment::getApplyTime);
+        rawPage = enrollmentMapper.selectPage(rawPage, wrapper);
+
+        // 无数据直接返回
+        List<ExamEnrollment> records = rawPage.getRecords();
+        if (records.isEmpty()) {
+            page.setRecords(Collections.emptyList());
+            page.setTotal(rawPage.getTotal());
+            return page;
+        }
+
+        // 批量查询关联的考试安排
+        List<Long> examIds = records.stream().map(ExamEnrollment::getExamId).distinct().toList();
+        Map<Long, Exam> examMap = examMapper.selectBatchIds(examIds).stream()
+                .collect(Collectors.toMap(Exam::getId, Function.identity()));
+        // 批量查询关联的学员信息
+        List<Long> involvedStudentIds = records.stream().map(ExamEnrollment::getStudentId).distinct().toList();
+        Map<Long, Student> studentMap = studentMapper.selectBatchIds(involvedStudentIds).stream()
+                .collect(Collectors.toMap(Student::getId, Function.identity()));
+
+        // 组装视图对象
+        List<ExamEnrollmentVO> voList = records.stream().map(r -> {
+            ExamEnrollmentVO vo = new ExamEnrollmentVO();
+            vo.setId(r.getId());
+            vo.setStudentId(r.getStudentId());
+            vo.setExamId(r.getExamId());
+            vo.setApplyTime(r.getApplyTime());
+            vo.setStatus(r.getStatus());
+            vo.setScore(r.getScore());
+            Exam exam = examMap.get(r.getExamId());
+            if (exam != null) {
+                vo.setExamType(exam.getExamType());
+                vo.setApplyType(exam.getApplyType());
+                vo.setExamDate(exam.getExamDate());
+                vo.setExamLocation(exam.getExamLocation());
+            }
+            Student student = studentMap.get(r.getStudentId());
+            if (student != null) {
+                vo.setStudentName(student.getName());
+            }
+            return vo;
+        }).toList();
+
+        page.setRecords(voList);
+        page.setTotal(rawPage.getTotal());
+        return page;
     }
 
     /**

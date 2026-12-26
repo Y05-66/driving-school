@@ -13,12 +13,12 @@
     <div class="stat-row">
       <!-- 今日收入统计卡片 -->
       <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:#eef2ff;color:#6366f1"><el-icon :size="18"><Money /></el-icon></div>
+        <div class="mini-stat-icon" style="background:rgba(99,102,241,0.12);color:#818cf8"><el-icon :size="18"><Money /></el-icon></div>
         <div><div class="mini-stat-value">¥{{ summary.todayRevenue || 0 }}</div><div class="mini-stat-label">今日收入</div></div>
       </div>
       <!-- 本月收入统计卡片 -->
       <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:#ecfdf5;color:#10b981"><el-icon :size="18"><TrendCharts /></el-icon></div>
+        <div class="mini-stat-icon" style="background:rgba(16,185,129,0.12);color:#10b981"><el-icon :size="18"><TrendCharts /></el-icon></div>
         <div><div class="mini-stat-value">¥{{ summary.monthRevenue || 0 }}</div><div class="mini-stat-label">本月收入</div></div>
       </div>
       <!-- 新增收费操作按钮 -->
@@ -60,7 +60,7 @@
       <el-table :data="tableData" stripe v-loading="loading" class="data-table">
         <!-- 收据单号列：等宽字体显示 -->
         <el-table-column prop="receiptNo" label="单号" width="180">
-          <template #default="{ row }"><span style="font-family:monospace;font-size:12px;color:#64748b">{{ row.receiptNo }}</span></template>
+          <template #default="{ row }"><span style="font-family:monospace;font-size:12px;color:var(--text-placeholder,#64748b)">{{ row.receiptNo }}</span></template>
         </el-table-column>
         <!-- 学员ID列 -->
         <el-table-column prop="studentId" label="学员ID" width="180" show-overflow-tooltip />
@@ -93,7 +93,7 @@
         <!-- 操作列：退费按钮（仅未退费且金额大于0时显示） -->
         <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
-            <el-button link type="danger" size="small" @click="handleRefund(row)" v-if="row.refundStatus!==1 && row.amount>0">退费</el-button>
+            <el-button link type="danger" size="small" @click="handleRefund(row)" v-if="row.refundStatus!==1 && row.amount>0 && role==='ADMIN'">退费</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -144,9 +144,15 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
+import { useUserStore } from '../../store/user'
 import { getPayments, createPayment, refundPayment, getFinanceSummary } from '../../api'
 import { ElMessage, ElMessageBox } from 'element-plus'
+
+/** 用户状态Store，获取当前用户角色 */
+const userStore = useUserStore()
+/** 当前登录用户的角色（ADMIN/STAFF/COACH/STUDENT） */
+const role = computed(() => userStore.userInfo.role)
 
 // ========== 列表数据状态 ==========
 /** 表格数据加载状态 */
@@ -292,16 +298,16 @@ onMounted(() => { fetchData(); fetchSummary() })
 /* 单个统计卡片：白色背景、圆角、弹性布局 */
 .mini-stat {
   flex: 1; min-width: 180px; display: flex; align-items: center; gap: 12px;
-  background: #fff; border-radius: 10px; padding: 16px; border: 1px solid #f1f5f9;
+  background: var(--card-bg, #fff); border-radius: 10px; padding: 16px; border: 1px solid var(--border-color, #f1f5f9);
 }
 /* 统计图标容器：固定尺寸圆角方块 */
 .mini-stat-icon {
   width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
 /* 统计数值样式：大号加粗字体 */
-.mini-stat-value { font-size: 22px; font-weight: 700; color: #1e293b; }
+.mini-stat-value { font-size: 22px; font-weight: 700; color: var(--text-color, #1e293b); }
 /* 统计标签文字：小号灰色字体 */
-.mini-stat-label { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+.mini-stat-label { font-size: 12px; color: var(--text-secondary, #94a3b8); margin-top: 2px; }
 /* 主卡片圆角样式 */
 .main-card { border-radius: 12px; }
 /* 覆盖卡片头部内边距 */
@@ -309,11 +315,11 @@ onMounted(() => { fetchData(); fetchSummary() })
 /* 卡片头部布局 */
 .card-header { display: flex; justify-content: space-between; align-items: center; }
 /* 卡片标题样式 */
-.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #1e293b; }
+.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text-color, #1e293b); }
 /* 数据表格圆角 */
 .data-table { border-radius: 8px; }
 /* 分页栏布局 */
 .pagination-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
 /* 总记录数文字样式 */
-.total-text { font-size: 13px; color: #94a3b8; }
+.total-text { font-size: 13px; color: var(--text-secondary, #94a3b8); }
 </style>

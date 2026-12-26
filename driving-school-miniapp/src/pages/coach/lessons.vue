@@ -6,7 +6,7 @@
   - 已确认：可完成课时
 -->
 <template>
-  <view class="container">
+  <view class="container" :class="themeStore.themeClass">
     <!-- 空状态 -->
     <view v-if="lessonList.length === 0" class="empty">
       <text class="empty-icon">📅</text>
@@ -44,6 +44,8 @@
 </template>
 
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { get, put } from '../../utils/request'
@@ -173,30 +175,30 @@ onShow(fetchLessons)
 
 /* 头部布局 */
 .lesson-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16rpx; }
-.lesson-date { font-size: 30rpx; font-weight: 600; color: #1e293b; }
+.lesson-date { font-size: 30rpx; font-weight: 600; color: var(--text-primary); }
 
 /* 状态标签 */
 .lesson-status { font-size: 22rpx; padding: 6rpx 16rpx; border-radius: 20rpx; }
-.status-0 { background: #fffbeb; color: #f59e0b; }  /* 待确认：黄色 */
-.status-1 { background: #eef2ff; color: #6366f1; }  /* 已确认：紫色 */
-.status-2 { background: #eff6ff; color: #3b82f6; }  /* 进行中：蓝色 */
-.status-3 { background: #ecfdf5; color: #10b981; }  /* 已完成：绿色 */
-.status-4 { background: #f1f5f9; color: #94a3b8; }  /* 已取消：灰色 */
+.status-0 { background: var(--warning-bg); color: var(--warning); }  /* 待确认：黄色 */
+.status-1 { background: var(--indigo-bg); color: var(--indigo); }  /* 已确认：紫色 */
+.status-2 { background: var(--primary-bg); color: var(--primary); }  /* 进行中：蓝色 */
+.status-3 { background: var(--success-bg); color: var(--success); }  /* 已完成：绿色 */
+.status-4 { background: var(--info-bg); color: var(--text-muted); }  /* 已取消：灰色 */
 
 /* 信息区域 */
 .lesson-info { margin-bottom: 16rpx; }
-.lesson-time { display: block; font-size: 26rpx; color: #64748b; }
-.lesson-student { display: block; font-size: 26rpx; color: #64748b; margin-top: 8rpx; }
+.lesson-time { display: block; font-size: 26rpx; color: var(--text-secondary); }
+.lesson-student { display: block; font-size: 26rpx; color: var(--text-secondary); margin-top: 8rpx; }
 
 /* 操作按钮 */
 .lesson-actions { display: flex; gap: 16rpx; }
 .btn-action { flex: 1; height: 64rpx; line-height: 64rpx; font-size: 26rpx; border-radius: 12rpx; border: none; }
-.btn-confirm { background: #eef2ff; color: #6366f1; }
-.btn-complete { background: #ecfdf5; color: #10b981; }
+.btn-confirm { background: var(--indigo-bg); color: var(--indigo); }
+.btn-complete { background: var(--success-bg); color: var(--success); }
 .btn-action::after { border: none; }
 
 /* 空状态 */
 .empty { text-align: center; padding: 120rpx 0; }
 .empty-icon { display: block; font-size: 80rpx; margin-bottom: 16rpx; }
-.empty-text { font-size: 28rpx; color: #94a3b8; }
+.empty-text { font-size: 28rpx; color: var(--text-muted); }
 </style>

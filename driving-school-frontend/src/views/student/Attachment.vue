@@ -22,7 +22,7 @@
             <span>学员档案</span>
           </div>
           <!-- 上传附件按钮 -->
-          <el-button type="primary" @click="showUploadDialog">
+          <el-button type="primary" @click="showUploadDialog" v-if="['ADMIN','STAFF'].includes(role)">
             <el-icon><Upload /></el-icon>上传附件
           </el-button>
         </div>
@@ -86,7 +86,7 @@
             <el-button link type="primary" size="small" @click="previewFile(row)">
               <el-icon><View /></el-icon>预览
             </el-button>
-            <el-button link type="danger" size="small" @click="deleteAttachment(row)">
+            <el-button link type="danger" size="small" @click="deleteAttachment(row)" v-if="['ADMIN','STAFF'].includes(role)">
               <el-icon><Delete /></el-icon>删除
             </el-button>
           </template>
@@ -193,6 +193,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { useUserStore } from '../../store/user'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '../../utils/request'
 import {
@@ -203,6 +204,10 @@ import {
 // ========== 路由信息 ==========
 /** @description 路由实例，用于获取URL参数中的学员ID */
 const route = useRoute()
+/** 用户状态Store，获取当前用户角色 */
+const userStore = useUserStore()
+/** 当前登录用户的角色（ADMIN/STAFF/COACH/STUDENT） */
+const role = computed(() => userStore.userInfo.role)
 /** @description 当前学员ID，从路由参数中获取 */
 const studentId = computed(() => route.params.id)
 
@@ -261,13 +266,13 @@ const previewFileData = ref(null)
  */
 const getFileIconBg = (type) => {
   const map = {
-    '身份证': '#eef2ff',
-    '体检报告': '#ecfdf5',
-    '照片': '#fef2f2',
-    '合同': '#fffbeb',
-    '其他': '#f1f5f9'
+    '身份证': 'var(--stat-indigo)',
+    '体检报告': 'var(--stat-green)',
+    '照片': 'var(--stat-red)',
+    '合同': 'var(--stat-amber)',
+    '其他': 'var(--stat-slate)'
   }
-  return map[type] || '#f1f5f9'
+  return map[type] || 'var(--stat-slate)'
 }
 
 /**
@@ -539,7 +544,7 @@ onMounted(fetchAttachments)
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 
 /* ==================== 搜索栏 ==================== */
@@ -579,18 +584,18 @@ onMounted(fetchAttachments)
 .file-name {
   font-size: 13px;
   font-weight: 500;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
   word-break: break-all;
 }
 .file-ext {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
 }
 
 /* 文件大小 */
 .file-size {
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-placeholder, #64748b);
 }
 
 /* 无数据提示 */
@@ -619,7 +624,7 @@ onMounted(fetchAttachments)
 }
 .total-text {
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
 }
 
 /* ==================== 预览区域 ==================== */
@@ -639,6 +644,6 @@ onMounted(fetchAttachments)
 .preview-other p {
   margin: 0;
   font-size: 14px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
 }
 </style>

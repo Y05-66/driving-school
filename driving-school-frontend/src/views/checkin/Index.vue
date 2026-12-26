@@ -22,7 +22,7 @@
         <div class="card-header">
           <div class="card-title">
             <el-icon><Clock /></el-icon>
-            <span>学时签到</span>
+            <span>{{ pageTitle }}</span>
           </div>
           <!-- 操作按钮区域 -->
           <div class="header-actions">
@@ -121,13 +121,19 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
-import { getCheckInRecords, checkIn, checkOut } from '../../api/index.js'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useUserStore } from '../../store/user'
+import { getMenuTitle } from '../../utils/menuTitles'
+import { getCheckInRecords, checkIn, checkOut } from '../../api/index.js'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
-/** @description 用户状态 Store */
+/** 用户状态Store，获取当前用户角色 */
 const userStore = useUserStore()
+/** 当前登录用户的角色（ADMIN/STAFF/COACH/STUDENT） */
+const role = computed(() => userStore.userInfo.role)
+
+/** 页面标题按角色动态解析（教练看到"学员考勤"） */
+const pageTitle = computed(() => getMenuTitle('checkin', role.value))
 
 // ========== 列表数据状态 ==========
 /** 课时ID输入框的值，作为查询签到记录的关键参数 */
@@ -200,14 +206,13 @@ const handleCheckIn = async () => {
     ElMessage.warning('请先输入课时ID')
     return
   }
+  // 获取签到学员ID：STAFF/ADMIN/COACH 为现场代学员登记
   try {
-    await ElMessageBox.confirm(
-      '确认进行签到操作？',
-      '签到确认',
-      { type: 'info', confirmButtonText: '确认签到', cancelButtonText: '取消' }
-    )
-    // 修复：请求体中携带 studentId，后端需要通过该字段关联学员与签到记录
-    await checkIn(lessonId.value, { studentId: userStore.userInfo.id })
+    const { value } = await ElMessageBox.prompt('请输入该课时学员的学员ID', '学员签到', {
+      inputPlaceholder: '学员ID',
+      inputValidator: (val) => val && val.trim() ? true : '请输入学员ID'
+    })
+    await checkIn(lessonId.value, { studentId: value.trim() })
     ElMessage.success('签到成功')
     fetchData()
   } catch {
@@ -217,7 +222,7 @@ const handleCheckIn = async () => {
 
 /**
  * 执行签退操作
- * 弹出确认框确认后，调用签退接口
+ * 弹出输入框获取学员ID后，调用签退接口
  */
 const handleCheckOut = async () => {
   if (!lessonId.value) {
@@ -225,13 +230,11 @@ const handleCheckOut = async () => {
     return
   }
   try {
-    await ElMessageBox.confirm(
-      '确认进行签退操作？',
-      '签退确认',
-      { type: 'warning', confirmButtonText: '确认签退', cancelButtonText: '取消' }
-    )
-    // 修复：请求体中携带 studentId，后端需要通过该字段关联学员与签退记录
-    await checkOut(lessonId.value, { studentId: userStore.userInfo.id })
+    const { value } = await ElMessageBox.prompt('请输入该课时学员的学员ID', '学员签退', {
+      inputPlaceholder: '学员ID',
+      inputValidator: (val) => val && val.trim() ? true : '请输入学员ID'
+    })
+    await checkOut(lessonId.value, { studentId: value.trim() })
     ElMessage.success('签退成功')
     fetchData()
   } catch {
@@ -272,7 +275,7 @@ const handleCheckOut = async () => {
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 
 /* 头部操作按钮区域布局 */
@@ -333,6 +336,6 @@ const handleCheckOut = async () => {
 /* 总记录数文字样式 */
 .total-text {
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
 }
 </style>

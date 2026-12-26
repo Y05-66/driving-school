@@ -5,7 +5,7 @@
   - 彩色头像（首字母）
 -->
 <template>
-  <view class="container">
+  <view class="container" :class="themeStore.themeClass">
     <!-- 空状态 -->
     <view v-if="studentList.length === 0" class="empty">
       <text class="empty-icon">👥</text>
@@ -34,6 +34,8 @@
 </template>
 
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref, onMounted } from 'vue'
 import { get } from '../../utils/request'
 import { useUserStore } from '../../store/user'
@@ -69,30 +71,30 @@ onMounted(async () => {
 .student-avatar {
   width: 72rpx;
   height: 72rpx;
-  background: #6366f1;
+  background: var(--indigo);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.avatar-text { font-size: 32rpx; font-weight: 700; color: #fff; }
+.avatar-text { font-size: 32rpx; font-weight: 700; color: var(--text-inverse); }
 
 /* 学员姓名和电话 */
 .student-info { flex: 1; }
-.student-name { display: block; font-size: 30rpx; font-weight: 600; color: #1e293b; }
-.student-phone { display: block; font-size: 24rpx; color: #94a3b8; margin-top: 4rpx; }
+.student-name { display: block; font-size: 30rpx; font-weight: 600; color: var(--text-primary); }
+.student-phone { display: block; font-size: 24rpx; color: var(--text-muted); margin-top: 4rpx; }
 
 /* 报名类型标签 */
 .student-type {
   font-size: 24rpx;
   padding: 4rpx 16rpx;
-  background: #eef2ff;
-  color: #6366f1;
+  background: var(--indigo-bg);
+  color: var(--indigo);
   border-radius: 16rpx;
 }
 
 /* 空状态 */
 .empty { text-align: center; padding: 120rpx 0; }
 .empty-icon { display: block; font-size: 80rpx; margin-bottom: 16rpx; }
-.empty-text { font-size: 28rpx; color: #94a3b8; }
+.empty-text { font-size: 28rpx; color: var(--text-muted); }
 </style>

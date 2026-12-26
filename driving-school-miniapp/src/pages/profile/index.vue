@@ -5,7 +5,7 @@
   - 设置/退出
 -->
 <template>
-  <view class="page">
+  <view class="page" :class="themeStore.themeClass">
     <view class="nav-bar" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="nav-content">
         <text class="nav-title">我的</text>
@@ -56,22 +56,22 @@
         <text class="group-title">我的服务</text>
         <view class="menu-card">
           <view class="menu-item" @click="goTo('/pages/student/progress')" v-if="userInfo.role === 'STUDENT'">
-            <view class="menu-icon-wrap" style="background: #E8F0FE"><text class="menu-emoji">📚</text></view>
+            <view class="menu-icon-wrap" style="background: var(--primary-bg)"><text class="menu-emoji">📚</text></view>
             <text class="menu-text">学习进度</text>
             <text class="menu-arrow">›</text>
           </view>
           <view class="menu-item" @click="goTo('/pages/lesson/list')">
-            <view class="menu-icon-wrap" style="background: #E8F5E9"><text class="menu-emoji">📅</text></view>
+            <view class="menu-icon-wrap" style="background: var(--success-bg)"><text class="menu-emoji">📅</text></view>
             <text class="menu-text">我的课时</text>
             <text class="menu-arrow">›</text>
           </view>
           <view class="menu-item" @click="goTo('/pages/exam/list')">
-            <view class="menu-icon-wrap" style="background: #FFF3E0"><text class="menu-emoji">📋</text></view>
+            <view class="menu-icon-wrap" style="background: var(--warning-bg)"><text class="menu-emoji">📋</text></view>
             <text class="menu-text">考试安排</text>
             <text class="menu-arrow">›</text>
           </view>
           <view class="menu-item" @click="goTo('/pages/finance/payment')" v-if="userInfo.role === 'STUDENT'">
-            <view class="menu-icon-wrap" style="background: #FCE4EC"><text class="menu-emoji">💰</text></view>
+            <view class="menu-icon-wrap" style="background: var(--danger-bg)"><text class="menu-emoji">💰</text></view>
             <text class="menu-text">我的缴费</text>
             <text class="menu-arrow">›</text>
           </view>
@@ -83,28 +83,34 @@
         <text class="group-title">更多服务</text>
         <view class="menu-card">
           <view class="menu-item" @click="goTo('/pages/ai/index')">
-            <view class="menu-icon-wrap" style="background: #E8F5E9"><text class="menu-emoji">🤖</text></view>
+            <view class="menu-icon-wrap" style="background: var(--success-bg)"><text class="menu-emoji">🤖</text></view>
             <text class="menu-text">AI 助手</text>
             <text class="menu-arrow">›</text>
           </view>
           <view class="menu-item" @click="goTo('/pages/survey/index')" v-if="userInfo.role === 'STUDENT'">
-            <view class="menu-icon-wrap" style="background: #F3E5F5"><text class="menu-emoji">⭐</text></view>
+            <view class="menu-icon-wrap" style="background: var(--indigo-bg)"><text class="menu-emoji">⭐</text></view>
             <text class="menu-text">满意度调查</text>
             <text class="menu-arrow">›</text>
           </view>
           <view class="menu-item" @click="goTo('/pages/reminder/index')">
-            <view class="menu-icon-wrap" style="background: #E0F7FA"><text class="menu-emoji">⏰</text></view>
+            <view class="menu-icon-wrap" style="background: var(--info-bg)"><text class="menu-emoji">⏰</text></view>
             <text class="menu-text">我的提醒</text>
             <text class="menu-arrow">›</text>
           </view>
           <view class="menu-item" @click="goTo('/pages/coach/students')" v-if="userInfo.role === 'COACH'">
-            <view class="menu-icon-wrap" style="background: #E8F0FE"><text class="menu-emoji">👥</text></view>
+            <view class="menu-icon-wrap" style="background: var(--primary-bg)"><text class="menu-emoji">👥</text></view>
             <text class="menu-text">我的学员</text>
             <text class="menu-arrow">›</text>
           </view>
           <view class="menu-item" @click="showPwdModal = true">
-            <view class="menu-icon-wrap" style="background: #FFF8E1"><text class="menu-emoji">🔒</text></view>
+            <view class="menu-icon-wrap" style="background: var(--warning-bg)"><text class="menu-emoji">🔒</text></view>
             <text class="menu-text">修改密码</text>
+            <text class="menu-arrow">›</text>
+          </view>
+          <view class="menu-item" @click="showThemeModal = true">
+            <view class="menu-icon-wrap" style="background: var(--indigo-bg)"><text class="menu-emoji">🌓</text></view>
+            <text class="menu-text">主题模式</text>
+            <text class="menu-value">{{ themeStore.modeLabel }}</text>
             <text class="menu-arrow">›</text>
           </view>
         </view>
@@ -136,11 +142,27 @@
         </view>
       </view>
     </view>
+
+    <!-- 主题模式弹窗 -->
+    <view v-if="showThemeModal" class="modal-mask" @click.self="showThemeModal = false">
+      <view class="modal-box">
+        <text class="modal-title">主题模式</text>
+        <view class="theme-option" v-for="(opt, m) in themeStore.modes" :key="m" :class="{ active: themeStore.mode === m }" @click="themeStore.setMode(m)">
+          <text class="theme-option-text">{{ opt.label }}</text>
+          <text class="theme-option-check">{{ themeStore.mode === m ? '✓' : '' }}</text>
+        </view>
+        <view class="modal-btns">
+          <button class="btn-cancel" @click="showThemeModal = false">取消</button>
+        </view>
+      </view>
+    </view>
     <FloatingAi />
   </view>
 </template>
 
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref, reactive, computed, onMounted } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { useUserStore } from '../../store/user'
@@ -167,6 +189,9 @@ const completedLessons = computed(() => progressList.value.filter(p => p.status 
 
 /** 修改密码弹窗显示状态 */
 const showPwdModal = ref(false)
+
+/** 主题模式弹窗显示状态 */
+const showThemeModal = ref(false)
 
 /** 修改密码表单 */
 const pwdForm = reactive({ oldPassword: '', newPassword: '' })
@@ -267,17 +292,17 @@ onShow(async () => {
 
 <style scoped>
 /* 页面容器 */
-.page { min-height: 100vh; background: #f5f7fa; }
+.page { min-height: 100vh; background: var(--bg-page); }
 
 /* 自定义导航栏 */
-.nav-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: linear-gradient(135deg, #4A7DFF, #6B9BFF); }
+.nav-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: linear-gradient(135deg, var(--primary), var(--primary-light)); }
 .nav-content { height: 44px; display: flex; align-items: center; justify-content: center; }
-.nav-title { font-size: 34rpx; font-weight: 700; color: #fff; }
+.nav-title { font-size: 34rpx; font-weight: 700; color: var(--text-inverse); }
 .scroll-area { height: 100vh; }
 
 /* 用户卡片 */
 .user-card {
-  background: linear-gradient(135deg, #4A7DFF, #6B9BFF);
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
   padding: 40rpx 30rpx;
   display: flex; align-items: center; gap: 24rpx;
   border-radius: 0 0 40rpx 40rpx;
@@ -285,57 +310,64 @@ onShow(async () => {
 .user-avatar { position: relative; flex-shrink: 0; }
 .avatar-img { width: 100rpx; height: 100rpx; border-radius: 50%; border: 4rpx solid rgba(255,255,255,0.3); }
 .avatar-default { width: 100rpx; height: 100rpx; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-.avatar-letter { font-size: 40rpx; font-weight: 700; color: #fff; }
-.camera-badge { position: absolute; bottom: -4rpx; right: -4rpx; width: 36rpx; height: 36rpx; background: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.15); }
+.avatar-letter { font-size: 40rpx; font-weight: 700; color: var(--text-inverse); }
+.camera-badge { position: absolute; bottom: -4rpx; right: -4rpx; width: 36rpx; height: 36rpx; background: var(--bg-card); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.15); }
 .user-info { flex: 1; }
-.user-name { display: block; font-size: 36rpx; font-weight: 700; color: #fff; }
+.user-name { display: block; font-size: 36rpx; font-weight: 700; color: var(--text-inverse); }
 .user-role-tag { display: inline-block; background: rgba(255,255,255,0.2); padding: 4rpx 16rpx; border-radius: 12rpx; margin-top: 8rpx; }
-.role-text { font-size: 22rpx; color: #fff; }
+.role-text { font-size: 22rpx; color: var(--text-inverse); }
 .user-id { flex-shrink: 0; }
 .id-text { font-size: 22rpx; color: rgba(255,255,255,0.6); }
 
 /* 学习数据 */
 .data-card {
-  margin: -20rpx 30rpx 0; background: #fff; border-radius: 24rpx;
+  margin: -20rpx 30rpx 0; background: var(--bg-card); border-radius: 24rpx;
   padding: 30rpx; display: flex; align-items: center;
   box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06); position: relative; z-index: 1;
 }
 .data-item { flex: 1; text-align: center; }
-.data-num { display: block; font-size: 40rpx; font-weight: 800; color: #4A7DFF; }
-.data-label { display: block; font-size: 22rpx; color: #999; margin-top: 4rpx; }
-.data-divider { width: 2rpx; height: 60rpx; background: #f0f0f0; }
+.data-num { display: block; font-size: 40rpx; font-weight: 800; color: var(--primary); }
+.data-label { display: block; font-size: 22rpx; color: var(--text-muted); margin-top: 4rpx; }
+.data-divider { width: 2rpx; height: 60rpx; background: var(--border-light); }
 
 /* 菜单组 */
 .menu-group { padding: 30rpx 30rpx 0; }
-.group-title { font-size: 26rpx; font-weight: 600; color: #999; margin-bottom: 16rpx; }
-.menu-card { background: #fff; border-radius: 20rpx; overflow: hidden; box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.04); }
-.menu-item { display: flex; align-items: center; padding: 24rpx; border-bottom: 2rpx solid #f5f5f5; }
+.group-title { font-size: 26rpx; font-weight: 600; color: var(--text-muted); margin-bottom: 16rpx; }
+.menu-card { background: var(--bg-card); border-radius: 20rpx; overflow: hidden; box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.04); }
+.menu-item { display: flex; align-items: center; padding: 24rpx; border-bottom: 2rpx solid var(--border-light); }
 .menu-item:last-child { border-bottom: none; }
 .menu-icon-wrap {
   width: 60rpx; height: 60rpx; border-radius: 16rpx;
   display: flex; align-items: center; justify-content: center; margin-right: 20rpx;
 }
 .menu-emoji { font-size: 28rpx; }
-.menu-text { flex: 1; font-size: 28rpx; color: #333; }
-.menu-arrow { font-size: 28rpx; color: #ccc; }
+.menu-text { flex: 1; font-size: 28rpx; color: var(--text-primary); }
+.menu-arrow { font-size: 28rpx; color: var(--text-muted); }
 
 /* 退出登录 */
 .logout-section { padding: 40rpx 30rpx; }
 .btn-logout {
   width: 100%; height: 88rpx; line-height: 88rpx;
-  background: #fff; color: #FF4757; font-size: 30rpx; font-weight: 600;
+  background: var(--bg-card); color: var(--danger); font-size: 30rpx; font-weight: 600;
   border-radius: 24rpx; border: none;
   box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.04);
 }
 
 /* 弹窗 */
 .modal-mask { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 999; }
-.modal-box { width: 600rpx; background: #fff; border-radius: 24rpx; padding: 40rpx; }
-.modal-title { font-size: 32rpx; font-weight: 700; color: #1a1a2e; display: block; margin-bottom: 32rpx; text-align: center; }
+.modal-box { width: 600rpx; background: var(--bg-card); border-radius: 24rpx; padding: 40rpx; }
+.modal-title { font-size: 32rpx; font-weight: 700; color: var(--text-primary); display: block; margin-bottom: 32rpx; text-align: center; }
 .form-item { margin-bottom: 24rpx; }
-.form-label { font-size: 26rpx; font-weight: 600; color: #475569; display: block; margin-bottom: 8rpx; }
-.form-input { width: 100%; height: 80rpx; padding: 0 20rpx; background: #f8fafc; border-radius: 12rpx; border: 2rpx solid #e8ecf1; font-size: 28rpx; }
+.form-label { font-size: 26rpx; font-weight: 600; color: var(--text-secondary); display: block; margin-bottom: 8rpx; }
+.form-input { width: 100%; height: 80rpx; padding: 0 20rpx; background: var(--bg-input); border-radius: 12rpx; border: 2rpx solid var(--border); font-size: 28rpx; }
 .modal-btns { display: flex; gap: 16rpx; margin-top: 32rpx; }
-.btn-cancel { flex: 1; height: 80rpx; line-height: 80rpx; background: #f1f5f9; color: #475569; font-size: 28rpx; border-radius: 12rpx; border: none; }
-.btn-confirm { flex: 1; height: 80rpx; line-height: 80rpx; background: linear-gradient(135deg, #4A7DFF, #6B9BFF); color: #fff; font-size: 28rpx; font-weight: 600; border-radius: 12rpx; border: none; }
+.btn-cancel { flex: 1; height: 80rpx; line-height: 80rpx; background: var(--info-bg); color: var(--text-secondary); font-size: 28rpx; border-radius: 12rpx; border: none; }
+.btn-confirm { flex: 1; height: 80rpx; line-height: 80rpx; background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: var(--text-inverse); font-size: 28rpx; font-weight: 600; border-radius: 12rpx; border: none; }
+
+/* 主题模式菜单值与弹窗 */
+.menu-value { font-size: 26rpx; color: var(--text-muted); margin-right: 8rpx; }
+.theme-option { display: flex; align-items: center; justify-content: space-between; padding: 26rpx 20rpx; border-radius: 16rpx; margin-bottom: 16rpx; background: var(--bg-input); }
+.theme-option.active { background: var(--primary-bg); }
+.theme-option-text { font-size: 28rpx; color: var(--text-primary); }
+.theme-option-check { font-size: 30rpx; font-weight: 700; color: var(--primary); }
 </style>

@@ -57,6 +57,13 @@ export const getUserInfo = () => request.get('/auth/info')
  */
 export const changePassword = (data) => request.put('/auth/change-password', data)
 
+/**
+ * @description 修改当前用户个人信息（姓名/电话）
+ * @param {object} data - { realName?: string, phone?: string }
+ * @returns {Promise}
+ */
+export const updateProfile = (data) => request.put('/auth/info', data)
+
 // ====== 学员管理接口 ======
 
 /**
@@ -554,6 +561,27 @@ export const resetPassword = (id, newPassword) => request.put(`/users/${id}/rese
  * @returns {Promise}
  */
 export const updateUserStatus = (id, status) => request.put(`/users/${id}/status`, null, { params: { status } })
+/**
+ * @description 获取可绑定的业务实体列表（未绑定账号的教练/学员）
+ * @param {string} role - 角色（COACH-教练，STUDENT-学员）
+ * @returns {Promise} [{ id, name }]
+ */
+export const getBindCandidates = (role) => request.get('/users/bind-candidates', { params: { role } })
+
+/**
+ * @description 账号绑定业务实体（COACH绑教练，STUDENT绑学员）
+ * @param {number|string} id - 用户ID
+ * @param {number|string} entityId - 业务实体ID（教练或学员ID）
+ * @returns {Promise}
+ */
+export const bindUserEntity = (id, entityId) => request.put(`/users/${id}/bind`, { entityId })
+
+/**
+ * @description 账号解绑业务实体
+ * @param {number|string} id - 用户ID
+ * @returns {Promise}
+ */
+export const unbindUserEntity = (id) => request.put(`/users/${id}/unbind`)
 
 // ====== 操作日志接口 ======
 

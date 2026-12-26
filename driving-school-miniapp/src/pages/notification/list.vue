@@ -7,7 +7,7 @@
   - 空状态插画
 -->
 <template>
-  <view class="container">
+  <view class="container" :class="themeStore.themeClass">
     <!-- 空状态 -->
     <view v-if="notifyList.length === 0" class="empty-card">
       <text class="empty-emoji">🔔</text>
@@ -47,6 +47,8 @@
 </template>
 
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { get, put } from '../../utils/request'
@@ -117,14 +119,14 @@ onShow(() => {
 <style scoped>
 /* ====== 通知卡片 ====== */
 .notify-card {
-  display: flex; gap: 20rpx; background: #fff; border-radius: 20rpx;
+  display: flex; gap: 20rpx; background: var(--bg-card); border-radius: 20rpx;
   padding: 24rpx; margin-bottom: 16rpx;
   box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.04);
   animation: slideUp 0.4s ease forwards; opacity: 0;
   transition: transform 0.2s;
 }
 .notify-card:active { transform: scale(0.98); }
-.notify-card.unread { border-left: 6rpx solid #6366f1; }
+.notify-card.unread { border-left: 6rpx solid var(--indigo); }
 
 @keyframes slideUp { from { opacity: 0; transform: translateY(20rpx); } to { opacity: 1; transform: translateY(0); } }
 
@@ -133,39 +135,39 @@ onShow(() => {
   width: 72rpx; height: 72rpx; border-radius: 18rpx;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
-.icon-type-1 { background: #eef2ff; }
-.icon-type-2 { background: #ecfdf5; }
-.icon-type-3 { background: #fffbeb; }
-.icon-type-4 { background: #fef2f2; }
+.icon-type-1 { background: var(--indigo-bg); }
+.icon-type-2 { background: var(--success-bg); }
+.icon-type-3 { background: var(--warning-bg); }
+.icon-type-4 { background: var(--danger-bg); }
 .notify-icon { font-size: 32rpx; }
 
 /* 内容区 */
 .notify-body { flex: 1; min-width: 0; }
 .notify-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8rpx; }
-.notify-title { font-size: 28rpx; color: #1a1a2e; line-height: 1.4; flex: 1; }
+.notify-title { font-size: 28rpx; color: var(--text-primary); line-height: 1.4; flex: 1; }
 .unread-badge { margin-left: 8rpx; }
-.badge-dot { font-size: 20rpx; color: #ef4444; }
+.badge-dot { font-size: 20rpx; color: var(--danger); }
 
 .notify-content {
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  font-size: 24rpx; color: #64748b; line-height: 1.5; margin-bottom: 12rpx;
+  font-size: 24rpx; color: var(--text-secondary); line-height: 1.5; margin-bottom: 12rpx;
 }
 
 .notify-footer { display: flex; justify-content: space-between; align-items: center; }
 .type-tag { padding: 4rpx 12rpx; border-radius: 10rpx; }
-.tag-1 { background: #eef2ff; } .tag-1 .tag-text { color: #6366f1; }
-.tag-2 { background: #ecfdf5; } .tag-2 .tag-text { color: #10b981; }
-.tag-3 { background: #fffbeb; } .tag-3 .tag-text { color: #f59e0b; }
-.tag-4 { background: #fef2f2; } .tag-4 .tag-text { color: #ef4444; }
+.tag-1 { background: var(--indigo-bg); } .tag-1 .tag-text { color: var(--indigo); }
+.tag-2 { background: var(--success-bg); } .tag-2 .tag-text { color: var(--success); }
+.tag-3 { background: var(--warning-bg); } .tag-3 .tag-text { color: var(--warning); }
+.tag-4 { background: var(--danger-bg); } .tag-4 .tag-text { color: var(--danger); }
 .tag-text { font-size: 20rpx; font-weight: 600; }
-.notify-time { font-size: 22rpx; color: #94a3b8; }
+.notify-time { font-size: 22rpx; color: var(--text-muted); }
 
 /* 空状态 */
 .empty-card {
-  background: #fff; border-radius: 24rpx; padding: 100rpx 40rpx; text-align: center;
+  background: var(--bg-card); border-radius: 24rpx; padding: 100rpx 40rpx; text-align: center;
   box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.04);
 }
 .empty-emoji { display: block; font-size: 120rpx; margin-bottom: 24rpx; }
-.empty-title { display: block; font-size: 32rpx; font-weight: 700; color: #1a1a2e; margin-bottom: 12rpx; }
-.empty-desc { display: block; font-size: 26rpx; color: #94a3b8; }
+.empty-title { display: block; font-size: 32rpx; font-weight: 700; color: var(--text-primary); margin-bottom: 12rpx; }
+.empty-desc { display: block; font-size: 26rpx; color: var(--text-muted); }
 </style>

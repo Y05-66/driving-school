@@ -80,11 +80,11 @@ public class SurveyController {
      * @param coachId 教练ID（路径参数）
      * @return 该教练的所有评价列表
      * @summary 查询教练的评价列表
-     * @权限要求 管理员（ADMIN）、前台（STAFF）、教练（COACH）
+     * @权限要求 管理员（ADMIN）、前台（STAFF）、教练（COACH）、学员（STUDENT）
      */
     @Operation(summary = "教练的评价列表")
     @GetMapping("/coach/{coachId}")
-    @PreAuthorize("hasAnyRole('ADMIN','STAFF','COACH')")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF','COACH','STUDENT')")
     public R<List<SatisfactionSurvey>> getByCoachId(@PathVariable Long coachId) {
         return R.ok(surveyService.getByCoachId(coachId));
     }
@@ -99,11 +99,11 @@ public class SurveyController {
      * @param coachId 教练ID（路径参数）
      * @return 包含各维度平均分和评价总数的统计数据
      * @summary 查询教练的平均评分
-     * @权限要求 管理员（ADMIN）、前台（STAFF）、教练（COACH）
+     * @权限要求 管理员（ADMIN）、前台（STAFF）、教练（COACH）、学员（STUDENT）
      */
     @Operation(summary = "教练的平均评分")
     @GetMapping("/coach/{coachId}/avg")
-    @PreAuthorize("hasAnyRole('ADMIN','STAFF','COACH')")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF','COACH','STUDENT')")
     public R<Map<String, Object>> getAvgRating(@PathVariable Long coachId) {
         return R.ok(surveyService.getAvgRating(coachId));
     }

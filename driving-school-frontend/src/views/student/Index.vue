@@ -160,8 +160,8 @@
       <div class="progress-header">
         <el-avatar :size="36" :style="{ background: getAvatarColor(progressStudent.name) }">{{ (progressStudent.name||'?').charAt(0) }}</el-avatar>
         <div>
-          <div style="font-weight:600;color:#1e293b">{{ progressStudent.name }}</div>
-          <div style="font-size:12px;color:#94a3b8">{{ progressStudent.applyType }} · {{ statusText(progressStudent.status) }}</div>
+          <div style="font-weight:600;color:var(--text-color,#1e293b)">{{ progressStudent.name }}</div>
+          <div style="font-size:12px;color:var(--text-secondary,#94a3b8)">{{ progressStudent.applyType }} · {{ statusText(progressStudent.status) }}</div>
         </div>
       </div>
       <!-- 各科目进度列表 -->
@@ -224,8 +224,8 @@ const stats = computed(() => {
   const statuses = ['pending', 'studying', 'graduated', 'withdrawn']
   const labels = ['待审核', '在学', '已毕业', '已退学']
   const icons = ['Clock', 'Loading', 'CircleCheck', 'CircleClose']
-  const colors = ['#f59e0b', '#6366f1', '#10b981', '#94a3b8']
-  const bgs = ['#fffbeb', '#eef2ff', '#ecfdf5', '#f1f5f9']
+  const colors = ['#f59e0b', '#818cf8', '#10b981', '#94a3b8']
+  const bgs = ['rgba(245,158,11,0.12)', 'rgba(99,102,241,0.12)', 'rgba(16,185,129,0.12)', 'rgba(148,163,184,0.15)']
   return labels.map((l, i) => ({
     label: l, icon: icons[i], color: colors[i], bg: bgs[i],
     value: studentStats.value[statuses[i]] ?? '-'
@@ -359,19 +359,19 @@ onMounted(() => { fetchData(); loadStats() })
 }
 .mini-stat {
   flex: 1; min-width: 140px; display: flex; align-items: center; gap: 12px;
-  background: #fff; border-radius: 10px; padding: 14px 16px; border: 1px solid #f1f5f9;
+  background: var(--card-bg, #fff); border-radius: 10px; padding: 14px 16px; border: 1px solid var(--border-color, #f1f5f9);
 }
 .mini-stat-icon {
   width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
-.mini-stat-value { font-size: 18px; font-weight: 700; color: #1e293b; }
-.mini-stat-label { font-size: 12px; color: #94a3b8; }
+.mini-stat-value { font-size: 18px; font-weight: 700; color: var(--text-color, #1e293b); }
+.mini-stat-label { font-size: 12px; color: var(--text-secondary, #94a3b8); }
 
 /* 主内容卡片 */
 .main-card { border-radius: 12px; }
 .main-card :deep(.el-card__header) { padding: 16px 20px; }
 .card-header { display: flex; justify-content: space-between; align-items: center; }
-.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #1e293b; }
+.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text-color, #1e293b); }
 
 /* 搜索栏 */
 .search-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
@@ -382,12 +382,12 @@ onMounted(() => { fetchData(); loadStats() })
 
 /* 分页栏 */
 .pagination-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
-.total-text { font-size: 13px; color: #94a3b8; }
+.total-text { font-size: 13px; color: var(--text-secondary, #94a3b8); }
 
 /* 进度对话框样式 */
-.progress-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #f1f5f9; }
+.progress-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border-color, #f1f5f9); }
 .progress-item { margin-bottom: 16px; }
 .progress-info { display: flex; justify-content: space-between; margin-bottom: 6px; }
-.progress-subject { font-size: 14px; font-weight: 600; color: #1e293b; }
-.progress-hours { font-size: 13px; color: #94a3b8; }
+.progress-subject { font-size: 14px; font-weight: 600; color: var(--text-color, #1e293b); }
+.progress-hours { font-size: 13px; color: var(--text-secondary, #94a3b8); }
 </style>

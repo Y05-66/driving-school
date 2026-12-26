@@ -6,10 +6,14 @@
      - 顶部栏（el-header）：面包屑导航、主题切换、通知角标、用户下拉菜单
      - 主内容区（el-main）：路由出口，带有页面切换过渡动画
 
-  菜单项的可见性控制逻辑：
-  - 仪表盘、教练管理、课时预约、考试管理、数据统计、通知公告：所有角色可见
-  - 学员管理：ADMIN、STAFF、COACH 可见
-  - 车辆管理、财务管理：ADMIN、STAFF 可见
+  菜单按业务域分为工作台、教学管理、业务运营、学员服务、消息中心、系统管理六个分组：
+  - 工作台（仪表盘）：所有角色可见
+  - 教学管理（学员管理/教练管理/教练绩效/学时签到/课时预约/考试管理）：所有角色可见，
+    其中学员管理、教练绩效、学时签到仅 ADMIN、STAFF、COACH 可见
+  - 业务运营（报名审核/车辆管理/招生渠道/电子合同/数据统计/财务管理）：ADMIN、STAFF、STUDENT 可见，
+    其中报名审核、车辆管理、招生渠道、数据统计、财务管理仅 ADMIN、STAFF 可见
+  - 学员服务（在线刷题、满意度调查）：仅 STUDENT 可见
+  - 消息中心（通知公告、提醒管理）：所有角色可见
   - 系统管理（用户管理、操作日志）：仅 ADMIN 可见
 
   未读通知通过定时器每 60 秒从后端拉取一次，保持角标实时更新
@@ -42,123 +46,79 @@
           :collapse-transition="false"
           class="side-menu"
         >
-          <!-- 仪表盘 - 所有角色可见 -->
+          <!-- ============ 仪表盘 - 所有角色可见 ============ -->
           <el-menu-item index="/dashboard">
             <el-icon><Odometer /></el-icon>
             <template #title>仪表盘</template>
           </el-menu-item>
 
-          <!-- 学员管理 - 管理员、前台、教练可见 -->
-          <el-menu-item index="/students" v-if="['ADMIN','STAFF','COACH'].includes(role)">
-            <el-icon><User /></el-icon>
-            <template #title>学员管理</template>
-          </el-menu-item>
-
-          <!-- 教练管理 - 所有角色可见 -->
-          <el-menu-item index="/coaches">
-            <el-icon><UserFilled /></el-icon>
-            <template #title>教练管理</template>
-          </el-menu-item>
-
-          <!-- 车辆管理 - 管理员、前台可见 -->
-          <el-menu-item index="/vehicles" v-if="['ADMIN','STAFF'].includes(role)">
-            <el-icon><Van /></el-icon>
-            <template #title>车辆管理</template>
-          </el-menu-item>
-
-          <!-- 课时预约 - 所有角色可见 -->
-          <el-menu-item index="/lessons">
-            <el-icon><Calendar /></el-icon>
-            <template #title>课时预约</template>
-          </el-menu-item>
-
-          <!-- 考试管理 - 所有角色可见 -->
-          <el-menu-item index="/exams">
-            <el-icon><EditPen /></el-icon>
-            <template #title>考试管理</template>
-          </el-menu-item>
-
-          <!-- 财务管理（子菜单）- 管理员、前台可见 -->
-          <el-sub-menu index="finance-menu" v-if="['ADMIN','STAFF'].includes(role)">
+          <!-- ============ 教学管理 - 所有角色可见 ============ -->
+          <el-sub-menu index="teaching">
             <template #title>
-              <el-icon><Money /></el-icon>
-              <span>财务管理</span>
+              <el-icon><Reading /></el-icon>
+              <span>{{ getGroupTitle('teaching', role) }}</span>
             </template>
-            <el-menu-item index="/finance">收费记录</el-menu-item>
-            <el-menu-item index="/finance/installment">分期付款</el-menu-item>
+            <!-- 学员/教练/绩效/签到仅管理、前台、教练可见 -->
+            <el-menu-item index="/students" v-if="['ADMIN','STAFF','COACH'].includes(role)">{{ getMenuTitle('students', role) }}</el-menu-item>
+            <el-menu-item index="/coaches" v-if="['ADMIN','STAFF'].includes(role)">{{ getMenuTitle('coaches', role) }}</el-menu-item>
+            <el-menu-item index="/coaches/performance" v-if="['ADMIN','STAFF','COACH'].includes(role)">{{ getMenuTitle('performance', role) }}</el-menu-item>
+            <el-menu-item index="/checkin" v-if="['ADMIN','STAFF','COACH'].includes(role)">{{ getMenuTitle('checkin', role) }}</el-menu-item>
+            <el-menu-item index="/lessons">{{ getMenuTitle('lessons', role) }}</el-menu-item>
+            <el-menu-item index="/exams">{{ getMenuTitle('exams', role) }}</el-menu-item>
           </el-sub-menu>
 
-          <!-- 电子合同 - 管理员、前台、学员可见 -->
-          <el-menu-item index="/contracts" v-if="['ADMIN','STAFF','STUDENT'].includes(role)">
-            <el-icon><Document /></el-icon>
-            <template #title>电子合同</template>
-          </el-menu-item>
-
-          <!-- 学时签到 - 教练、管理员可见 -->
-          <el-menu-item index="/checkin" v-if="['ADMIN','STAFF','COACH'].includes(role)">
-            <el-icon><Location /></el-icon>
-            <template #title>学时签到</template>
-          </el-menu-item>
-
-          <!-- 报名审核 - 管理员、前台可见 -->
-          <el-menu-item index="/registrations" v-if="['ADMIN','STAFF'].includes(role)">
-            <el-icon><Document /></el-icon>
-            <template #title>报名审核</template>
-          </el-menu-item>
-
-          <!-- 在线刷题 - 学员可见 -->
-          <el-menu-item index="/practice" v-if="role === 'STUDENT'">
-            <el-icon><Notebook /></el-icon>
-            <template #title>在线刷题</template>
-          </el-menu-item>
-
-          <!-- 满意度调查 - 学员可见 -->
-          <el-menu-item index="/survey" v-if="role === 'STUDENT'">
-            <el-icon><Star /></el-icon>
-            <template #title>满意度调查</template>
-          </el-menu-item>
-
-          <!-- 招生渠道 - 管理员、前台可见 -->
-          <el-menu-item index="/channels" v-if="['ADMIN','STAFF'].includes(role)">
-            <el-icon><Share /></el-icon>
-            <template #title>招生渠道</template>
-          </el-menu-item>
-
-          <!-- 教练绩效 - 管理员、前台、教练可见 -->
-          <el-menu-item index="/coaches/performance" v-if="['ADMIN','STAFF','COACH'].includes(role)">
-            <el-icon><TrendCharts /></el-icon>
-            <template #title>教练绩效</template>
-          </el-menu-item>
-
-          <!-- 数据统计 - 管理员、前台可见 -->
-          <el-menu-item index="/statistics" v-if="['ADMIN','STAFF'].includes(role)">
-            <el-icon><DataAnalysis /></el-icon>
-            <template #title>数据统计</template>
-          </el-menu-item>
-
-          <!-- 提醒管理 - 所有角色可见 -->
-          <el-menu-item index="/reminders">
-            <el-icon><AlarmClock /></el-icon>
-            <template #title>提醒管理</template>
-          </el-menu-item>
-
-          <!-- 通知公告 - 所有角色可见，显示未读通知数量角标 -->
-          <el-menu-item index="/notifications">
-            <el-icon><Bell /></el-icon>
+          <!-- ============ 业务运营 - 管理员、前台、学员可见 ============ -->
+          <el-sub-menu index="business" v-if="['ADMIN','STAFF','STUDENT'].includes(role)">
             <template #title>
-              通知公告
-              <span v-if="notifyStore.unreadCount > 0" class="menu-badge">{{ notifyStore.unreadCount }}</span>
+              <el-icon><Suitcase /></el-icon>
+              <span>{{ getGroupTitle('business', role) }}</span>
             </template>
-          </el-menu-item>
+            <el-menu-item index="/registrations" v-if="['ADMIN','STAFF'].includes(role)">{{ getMenuTitle('registrations', role) }}</el-menu-item>
+            <el-menu-item index="/vehicles" v-if="['ADMIN','STAFF'].includes(role)">{{ getMenuTitle('vehicles', role) }}</el-menu-item>
+            <el-menu-item index="/channels" v-if="['ADMIN','STAFF'].includes(role)">{{ getMenuTitle('channels', role) }}</el-menu-item>
+            <el-menu-item index="/contracts" v-if="['ADMIN','STAFF','STUDENT','COACH'].includes(role)">{{ getMenuTitle('contracts', role) }}</el-menu-item>
+            <el-menu-item index="/statistics" v-if="['ADMIN','STAFF'].includes(role)">{{ getMenuTitle('statistics', role) }}</el-menu-item>
+            <!-- 财务管理子菜单：收费记录、分期付款 -->
+            <el-sub-menu index="finance-menu" v-if="['ADMIN','STAFF'].includes(role)">
+              <template #title><span>财务管理</span></template>
+              <el-menu-item index="/finance">{{ getMenuTitle('finance', role) }}</el-menu-item>
+              <el-menu-item index="/finance/installment">{{ getMenuTitle('installment', role) }}</el-menu-item>
+            </el-sub-menu>
+          </el-sub-menu>
 
-          <!-- 系统管理（子菜单）- 仅管理员可见 -->
+          <!-- ============ 学员服务 - 仅学员可见 ============ -->
+          <el-sub-menu index="learner" v-if="role === 'STUDENT'">
+            <template #title>
+              <el-icon><Notebook /></el-icon>
+              <span>{{ getGroupTitle('learner', role) }}</span>
+            </template>
+            <el-menu-item index="/practice">{{ getMenuTitle('practice', role) }}</el-menu-item>
+            <el-menu-item index="/survey">{{ getMenuTitle('survey', role) }}</el-menu-item>
+          </el-sub-menu>
+
+          <!-- ============ 消息中心 - 所有角色可见 ============ -->
+          <el-sub-menu index="message">
+            <template #title>
+              <el-icon><Bell /></el-icon>
+              <span>{{ getGroupTitle('message', role) }}</span>
+            </template>
+            <el-menu-item index="/notifications">
+              <template #title>
+                通知公告
+                <span v-if="notifyStore.unreadCount > 0" class="menu-badge">{{ notifyStore.unreadCount }}</span>
+              </template>
+            </el-menu-item>
+            <el-menu-item index="/reminders">{{ getMenuTitle('reminders', role) }}</el-menu-item>
+          </el-sub-menu>
+
+          <!-- ============ 系统管理 - 仅管理员可见 ============ -->
           <el-sub-menu index="system" v-if="role === 'ADMIN'">
             <template #title>
               <el-icon><Setting /></el-icon>
-              <span>系统管理</span>
+              <span>{{ getGroupTitle('system', role) }}</span>
             </template>
-            <el-menu-item index="/users">用户管理</el-menu-item>
-            <el-menu-item index="/logs">操作日志</el-menu-item>
+            <el-menu-item index="/users">{{ getMenuTitle('users', role) }}</el-menu-item>
+            <el-menu-item index="/logs">{{ getMenuTitle('logs', role) }}</el-menu-item>
           </el-sub-menu>
         </el-menu>
       </el-scrollbar>
@@ -243,6 +203,7 @@ import { useNotificationStore } from '../store/notification'
 import { ElMessageBox } from 'element-plus'
 import ThemePicker from './ThemePicker.vue'
 import AiChatWidget from './AiChatWidget.vue'
+import { getMenuTitle, getGroupTitle } from '../utils/menuTitles'
 
 /** @description 路由实例，用于编程式导航 */
 const router = useRouter()
@@ -336,7 +297,7 @@ const handleCommand = async (cmd) => {
 
 /* ===== 侧边栏 ===== */
 .aside {
-  background: var(--sidebar-bg, linear-gradient(180deg, #0f172a 0%, #1e293b 100%));
+  background: var(--sidebar-bg, linear-gradient(180deg, #ffffff 0%, #f4f6fb 100%));
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
   display: flex;
@@ -351,19 +312,19 @@ const handleCommand = async (cmd) => {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  color: #e2e8f0;
+  color: var(--sidebar-logo-color, #e2e8f0);
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  border-bottom: 1px solid rgba(255,255,255,0.06);
+  border-bottom: 1px solid var(--sidebar-logo-border, rgba(255,255,255,0.06));
   transition: background 0.2s ease;
 }
-.logo:hover { background: rgba(255,255,255,0.04); }
+.logo:hover { background: var(--sidebar-logo-hover-bg, rgba(255,255,255,0.04)); }
 .logo-text {
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 1px;
-  background: linear-gradient(135deg, #e2e8f0, #a5b4fc);
+  background: var(--sidebar-logo-gradient, linear-gradient(135deg, #e2e8f0 0%, #a5b4fc 100%));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -377,7 +338,7 @@ const handleCommand = async (cmd) => {
   --el-menu-bg-color: transparent;
   --el-menu-text-color: var(--sidebar-text, #94a3b8);
   --el-menu-active-color: #fff;
-  --el-menu-hover-bg-color: rgba(255,255,255,0.06);
+  --el-menu-hover-bg-color: var(--sidebar-hover-bg, rgba(255,255,255,0.06));
 }
 .side-menu:not(.el-menu--collapse) { padding: 8px 10px; }
 
@@ -403,14 +364,14 @@ const handleCommand = async (cmd) => {
 
 /* 菜单项 hover 效果 */
 .side-menu .el-menu-item:hover:not(.is-active) {
-  background: rgba(255,255,255,0.08) !important;
-  color: #e2e8f0;
+  background: var(--sidebar-hover-bg, rgba(255,255,255,0.08)) !important;
+  color: var(--sidebar-hover-text, #e2e8f0);
 }
 
 /* 子菜单标题 hover 效果 */
 .side-menu :deep(.el-sub-menu__title:hover) {
-  background: rgba(255,255,255,0.08) !important;
-  color: #e2e8f0;
+  background: var(--sidebar-hover-bg, rgba(255,255,255,0.08)) !important;
+  color: var(--sidebar-hover-text, #e2e8f0);
 }
 
 /* 未读通知角标样式：红色圆角小标签 */

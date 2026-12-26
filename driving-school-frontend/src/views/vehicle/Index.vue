@@ -53,14 +53,14 @@
         <!-- 车牌号列：加粗深色显示 -->
         <el-table-column prop="plateNo" label="车牌号" width="120">
           <template #default="{ row }">
-            <span style="font-weight:600;color:#1e293b">{{ row.plateNo }}</span>
+            <span style="font-weight:600;color:var(--text-color,#1e293b)">{{ row.plateNo }}</span>
           </template>
         </el-table-column>
         <!-- 车型信息列：品牌型号 + 车型颜色副文本 -->
         <el-table-column label="车型信息" min-width="150">
           <template #default="{ row }">
             <div>{{ row.brand }} {{ row.model }}</div>
-            <div style="font-size:11px;color:#94a3b8">{{ row.carType }} · {{ row.color }}</div>
+            <div style="font-size:11px;color:var(--text-secondary,#94a3b8)">{{ row.carType }} · {{ row.color }}</div>
           </template>
         </el-table-column>
         <!-- 车辆状态列：可用绿色、维修中黄色、报废红色 -->
@@ -362,7 +362,7 @@ onMounted(() => { fetchData(); fetchExpiring() })
 /* 卡片头部布局：标题和按钮左右对齐 */
 .card-header { display: flex; justify-content: space-between; align-items: center; }
 /* 卡片标题样式 */
-.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #1e293b; }
+.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text-color, #1e293b); }
 /* 搜索栏布局：水平排列筛选项，支持换行 */
 .search-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
 /* 数据表格圆角 */
@@ -370,5 +370,5 @@ onMounted(() => { fetchData(); fetchExpiring() })
 /* 分页栏布局 */
 .pagination-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
 /* 总记录数文字样式 */
-.total-text { font-size: 13px; color: #94a3b8; }
+.total-text { font-size: 13px; color: var(--text-secondary, #94a3b8); }
 </style>

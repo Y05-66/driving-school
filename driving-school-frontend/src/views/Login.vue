@@ -208,14 +208,14 @@ const handleLogin = async () => {
 /* 右侧表单区：白色背景 */
 .form-side {
   flex: 1;
-  background: #fff;
+  background: var(--card-bg, #fff);
   padding: 48px 40px;
   display: flex;
   align-items: center;
 }
 .form-content { width: 100%; }
-.form-content h2 { font-size: 24px; font-weight: 700; color: #1e293b; margin: 0 0 4px; }
-.form-subtitle { font-size: 14px; color: #94a3b8; margin: 0 0 32px; }
+.form-content h2 { font-size: 24px; font-weight: 700; color: var(--text-color, #1e293b); margin: 0 0 4px; }
+.form-subtitle { font-size: 14px; color: var(--text-secondary, #94a3b8); margin: 0 0 32px; }
 
 /* 登录按钮：渐变紫色 + 全宽 */
 .login-btn {

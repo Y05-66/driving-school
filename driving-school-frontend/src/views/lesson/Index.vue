@@ -14,8 +14,8 @@
       <template #header>
         <!-- 卡片头部：标题 + 新建预约按钮 -->
         <div class="card-header">
-          <div class="card-title"><el-icon><Calendar /></el-icon><span>课时预约</span></div>
-          <el-button type="primary" @click="showAdd"><el-icon><Plus /></el-icon>新建预约</el-button>
+          <div class="card-title"><el-icon><Calendar /></el-icon><span>{{ pageTitle }}</span></div>
+          <el-button type="primary" @click="showAdd" v-if="['STUDENT','STAFF','ADMIN'].includes(role)"><el-icon><Plus /></el-icon>新建预约</el-button>
         </div>
       </template>
 
@@ -41,7 +41,7 @@
           <template #default="{ row }">
             <div style="display:flex;flex-direction:column;gap:2px">
               <span style="font-size:13px">学员ID: {{ row.studentId }}</span>
-              <span style="font-size:12px;color:#94a3b8">教练ID: {{ row.coachId }}</span>
+              <span style="font-size:12px;color:var(--text-secondary,#94a3b8)">教练ID: {{ row.coachId }}</span>
             </div>
           </template>
         </el-table-column>
@@ -49,7 +49,7 @@
         <el-table-column label="日期时间" width="180">
           <template #default="{ row }">
             <div>{{ row.lessonDate }}</div>
-            <div style="font-size:12px;color:#94a3b8">{{ row.startTime }} - {{ row.endTime }}</div>
+            <div style="font-size:12px;color:var(--text-secondary,#94a3b8)">{{ row.startTime }} - {{ row.endTime }}</div>
           </template>
         </el-table-column>
         <!-- 状态列：使用彩色圆角标签展示不同状态 -->
@@ -68,9 +68,9 @@
         <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
             <!-- 确认按钮：仅待确认状态可见 -->
-            <el-button link type="success" size="small" @click="handleConfirm(row)" v-if="row.status===0">确认</el-button>
+            <el-button link type="success" size="small" @click="handleConfirm(row)" v-if="row.status===0 && ['COACH','STAFF','ADMIN'].includes(role)">确认</el-button>
             <!-- 完成按钮：仅已确认状态可见 -->
-            <el-button link type="primary" size="small" @click="handleComplete(row)" v-if="row.status===1">完成</el-button>
+            <el-button link type="primary" size="small" @click="handleComplete(row)" v-if="row.status===1 && ['COACH','STAFF','ADMIN'].includes(role)">完成</el-button>
             <!-- 取消按钮：待确认或已确认状态可见 -->
             <el-button link type="danger" size="small" @click="handleCancel(row)" v-if="row.status<=1">取消</el-button>
             <!-- 已完成/已取消状态显示禁用标签 -->
@@ -114,9 +114,19 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
+import { useUserStore } from '../../store/user'
 import { getLessons, createLesson, confirmLesson, completeLesson, cancelLesson } from '../../api'
+import { getMenuTitle } from '../../utils/menuTitles'
 import { ElMessage, ElMessageBox } from 'element-plus'
+
+/** 用户状态Store，获取当前用户角色 */
+const userStore = useUserStore()
+/** 当前登录用户的角色（ADMIN/STAFF/COACH/STUDENT） */
+const role = computed(() => userStore.userInfo.role)
+
+/** 页面标题按角色动态解析（教练看到"我的课表"） */
+const pageTitle = computed(() => getMenuTitle('lessons', role.value))
 
 // ========== 列表数据状态 ==========
 /** 表格数据加载状态 */
@@ -261,7 +271,7 @@ onMounted(fetchData)
 /* 卡片头部布局：标题和按钮左右对齐 */
 .card-header { display: flex; justify-content: space-between; align-items: center; }
 /* 卡片标题样式 */
-.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #1e293b; }
+.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text-color, #1e293b); }
 /* 搜索栏布局：水平排列筛选项，支持换行 */
 .search-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
 /* 数据表格圆角样式 */
@@ -269,5 +279,5 @@ onMounted(fetchData)
 /* 分页栏布局 */
 .pagination-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
 /* 总记录数文字样式 */
-.total-text { font-size: 13px; color: #94a3b8; }
+.total-text { font-size: 13px; color: var(--text-secondary, #94a3b8); }
 </style>

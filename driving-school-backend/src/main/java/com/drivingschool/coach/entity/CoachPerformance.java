@@ -79,6 +79,24 @@ public class CoachPerformance implements Serializable {
     private BigDecimal score;
 
     /**
+     * 教练姓名（非数据库字段，查询排名时填充，用于前端展示）
+     */
+    @TableField(exist = false)
+    private String coachName;
+
+    /**
+     * 教练类型（非数据库字段，查询排名时填充，用于前端展示）
+     */
+    @TableField(exist = false)
+    private String coachType;
+
+    /**
+     * 综合绩效得分别名（非数据库字段，与score相同，供前端统一使用）
+     */
+    @TableField(exist = false)
+    private BigDecimal totalScore;
+
+    /**
      * 备注说明
      */
     @TableField("remark")

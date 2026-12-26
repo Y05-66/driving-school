@@ -3,7 +3,7 @@
   功能：添加排班、查看排班、删除排班
 -->
 <template>
-  <view class="page">
+  <view class="page" :class="themeStore.themeClass">
     <view class="nav-bar" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="nav-content">
         <text class="nav-title">排班管理</text>
@@ -83,6 +83,8 @@
 </template>
 
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref, reactive, onMounted } from 'vue'
 import { useUserStore } from '../../store/user'
 import { get, post, del } from '../../utils/request'
@@ -196,50 +198,50 @@ onMounted(async () => {
 
 <style scoped>
 /* 页面容器 */
-.page { min-height: 100vh; background: #f5f7fa; }
+.page { min-height: 100vh; background: var(--bg-page); }
 
 /* 自定义导航栏 */
-.nav-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: linear-gradient(135deg, #4A7DFF, #6B9BFF); }
+.nav-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: linear-gradient(135deg, var(--primary), var(--primary-light)); }
 .nav-content { height: 44px; display: flex; align-items: center; justify-content: center; }
-.nav-title { font-size: 34rpx; font-weight: 700; color: #fff; }
+.nav-title { font-size: 34rpx; font-weight: 700; color: var(--text-inverse); }
 .scroll-area { height: 100vh; }
 
 /* 通用段落样式 */
 .section { padding: 30rpx; }
 .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20rpx; }
-.section-title { font-size: 30rpx; font-weight: 700; color: #1a1a2e; }
-.section-count { font-size: 24rpx; color: #999; }
+.section-title { font-size: 30rpx; font-weight: 700; color: var(--text-primary); }
+.section-count { font-size: 24rpx; color: var(--text-muted); }
 
 /* 快速排班表单 */
-.quick-form { background: #fff; border-radius: 20rpx; padding: 28rpx; box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.04); }
+.quick-form { background: var(--bg-card); border-radius: 20rpx; padding: 28rpx; box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.04); }
 .form-row { margin-bottom: 24rpx; }
-.form-label { display: block; font-size: 26rpx; font-weight: 600; color: #475569; margin-bottom: 12rpx; }
+.form-label { display: block; font-size: 26rpx; font-weight: 600; color: var(--text-secondary); margin-bottom: 12rpx; }
 .date-range { display: flex; align-items: center; gap: 12rpx; }
-.date-box { flex: 1; height: 72rpx; line-height: 72rpx; text-align: center; background: #f5f7fa; border-radius: 12rpx; font-size: 26rpx; color: #333; }
-.date-sep { font-size: 24rpx; color: #999; }
-.form-input { width: 100%; height: 72rpx; padding: 0 20rpx; background: #f5f7fa; border-radius: 12rpx; font-size: 28rpx; }
-.btn-add { width: 100%; height: 80rpx; line-height: 80rpx; background: linear-gradient(135deg, #4A7DFF, #6B9BFF); color: #fff; font-size: 28rpx; font-weight: 600; border-radius: 16rpx; border: none; }
+.date-box { flex: 1; height: 72rpx; line-height: 72rpx; text-align: center; background: var(--bg-page); border-radius: 12rpx; font-size: 26rpx; color: var(--text-primary); }
+.date-sep { font-size: 24rpx; color: var(--text-muted); }
+.form-input { width: 100%; height: 72rpx; padding: 0 20rpx; background: var(--bg-page); border-radius: 12rpx; font-size: 28rpx; }
+.btn-add { width: 100%; height: 80rpx; line-height: 80rpx; background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: var(--text-inverse); font-size: 28rpx; font-weight: 600; border-radius: 16rpx; border: none; }
 
 /* 排班列表 */
 .empty { text-align: center; padding: 60rpx 0; }
 .empty-icon { font-size: 60rpx; display: block; margin-bottom: 12rpx; }
-.empty-text { font-size: 26rpx; color: #999; }
+.empty-text { font-size: 26rpx; color: var(--text-muted); }
 
 .schedule-card {
-  background: #fff; border-radius: 16rpx; padding: 24rpx;
+  background: var(--bg-card); border-radius: 16rpx; padding: 24rpx;
   display: flex; align-items: center; gap: 20rpx;
   margin-bottom: 16rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04);
 }
 .schedule-date { width: 100rpx; text-align: center; }
-.date-day { display: block; font-size: 28rpx; font-weight: 700; color: #4A7DFF; }
-.date-week { display: block; font-size: 22rpx; color: #999; }
+.date-day { display: block; font-size: 28rpx; font-weight: 700; color: var(--primary); }
+.date-week { display: block; font-size: 22rpx; color: var(--text-muted); }
 .schedule-info { flex: 1; }
-.schedule-time { display: block; font-size: 28rpx; font-weight: 600; color: #1a1a2e; }
+.schedule-time { display: block; font-size: 28rpx; font-weight: 600; color: var(--text-primary); }
 .schedule-meta { display: flex; gap: 16rpx; margin-top: 8rpx; }
-.meta-item { font-size: 22rpx; color: #999; }
-.status-0 { color: #10b981; }
-.status-1 { color: #f59e0b; }
-.status-2 { color: #999; }
+.meta-item { font-size: 22rpx; color: var(--text-muted); }
+.status-0 { color: var(--success); }
+.status-1 { color: var(--warning); }
+.status-2 { color: var(--text-muted); }
 .schedule-action { padding: 12rpx; }
-.action-text { font-size: 24rpx; color: #ef4444; }
+.action-text { font-size: 24rpx; color: var(--danger); }
 </style>

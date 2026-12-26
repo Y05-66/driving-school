@@ -2,7 +2,9 @@ package com.drivingschool.coach.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.drivingschool.coach.entity.Coach;
 import com.drivingschool.coach.entity.CoachPerformance;
+import com.drivingschool.coach.mapper.CoachMapper;
 import com.drivingschool.coach.mapper.CoachPerformanceMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -13,6 +15,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 教练绩效服务类
@@ -28,6 +32,8 @@ public class CoachPerformanceService extends ServiceImpl<CoachPerformanceMapper,
     private final CoachPerformanceMapper performanceMapper;
     /** JDBC模板，用于执行原始SQL聚合查询 */
     private final JdbcTemplate jdbcTemplate;
+    /** 教练Mapper，用于填充绩效记录中的教练姓名 */
+    private final CoachMapper coachMapper;
 
     /**
      * 计算指定月份的教练绩效
@@ -153,7 +159,9 @@ public class CoachPerformanceService extends ServiceImpl<CoachPerformanceMapper,
         LambdaQueryWrapper<CoachPerformance> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(CoachPerformance::getCoachId, coachId)
                .orderByDesc(CoachPerformance::getMonth);
-        return performanceMapper.selectList(wrapper);
+        List<CoachPerformance> list = performanceMapper.selectList(wrapper);
+        fillCoachInfo(list);
+        return list;
     }
 
     /**
@@ -182,9 +190,53 @@ public class CoachPerformanceService extends ServiceImpl<CoachPerformanceMapper,
      * @return 按得分排序的绩效记录列表
      */
     public List<CoachPerformance> getRanking(String month) {
+        return getRanking(month, null);
+    }
+
+    /**
+     * 获取指定月份的教练绩效排名（支持行级数据过滤）
+     * 按综合得分从高到低排列
+     *
+     * @param month   统计月份，格式：YYYY-MM
+     * @param coachId 教练ID白名单（不为null时仅返回指定教练的绩效，用于教练本人查看自己的绩效）
+     * @return 按得分排序的绩效记录列表
+     */
+    public List<CoachPerformance> getRanking(String month, Long coachId) {
         LambdaQueryWrapper<CoachPerformance> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(CoachPerformance::getMonth, month)
+               .eq(coachId != null, CoachPerformance::getCoachId, coachId)
                .orderByDesc(CoachPerformance::getScore);
-        return performanceMapper.selectList(wrapper);
+        List<CoachPerformance> list = performanceMapper.selectList(wrapper);
+        fillCoachInfo(list);
+        return list;
+    }
+
+    /**
+     * 填充绩效记录中的教练姓名、教练类型和综合得分冗余字段
+     * 前端展示使用 coachName/coachType/totalScore 字段
+     *
+     * @param list 绩效记录列表
+     */
+    private void fillCoachInfo(List<CoachPerformance> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        Set<Long> coachIds = list.stream()
+                .map(CoachPerformance::getCoachId)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (coachIds.isEmpty()) {
+            return;
+        }
+        Map<Long, Coach> coachMap = coachMapper.selectBatchIds(coachIds).stream()
+                .collect(Collectors.toMap(Coach::getId, c -> c, (a, b) -> a));
+        for (CoachPerformance p : list) {
+            Coach coach = coachMap.get(p.getCoachId());
+            if (coach != null) {
+                p.setCoachName(coach.getName());
+                p.setCoachType(coach.getCoachType());
+            }
+            p.setTotalScore(p.getScore());
+        }
     }
 }

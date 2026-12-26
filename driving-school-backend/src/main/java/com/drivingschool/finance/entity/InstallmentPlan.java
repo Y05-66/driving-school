@@ -84,4 +84,24 @@ public class InstallmentPlan implements Serializable {
     @TableLogic
     @TableField("deleted")
     private Integer deleted;
+
+    /** 计划编号（展示用，非数据库字段，由后端生成） */
+    @TableField(exist = false)
+    private String planNo;
+
+    /** 学员姓名（展示用，非数据库字段，关联学员表填充） */
+    @TableField(exist = false)
+    private String studentName;
+
+    /** 合同编号（展示用，非数据库字段，关联合同表填充） */
+    @TableField(exist = false)
+    private String contractNo;
+
+    /** 已付期数（展示用，非数据库字段，等同于 paidInstallments） */
+    @TableField(exist = false)
+    private Integer paidPeriods;
+
+    /** 总期数（展示用，非数据库字段，等同于 installments） */
+    @TableField(exist = false)
+    private Integer totalPeriods;
 }

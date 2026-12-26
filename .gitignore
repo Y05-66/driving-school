@@ -14,11 +14,24 @@ desktop.ini
 logs/
 *.log
 
+# 开发调试临时脚本（勿提交）
+driving-school-backend/_*.cjs
+driving-school-backend/_*.ps1
+driving-school-backend/seed_demo*.sql
+driving-school-frontend/_*.cjs
+driving-school-frontend/_*.ps1
+tmp_gen/
+
+# AI 助手本地配置
+.claude/
+
 # Backend
 driving-school-backend/target/
 driving-school-backend/.idea/
 driving-school-backend/avatars/
 driving-school-backend/uploads/
+# 本地开发配置通常含连接串/密钥，默认不提交
+driving-school-backend/src/main/resources/application-dev.yml
 
 # Frontend
 driving-school-frontend/node_modules/
@@ -40,3 +53,11 @@ ER图预览.html
 generate_ppt.py
 毕业论文.md
 毕业论文_基金分析系统.md
+# Postman 本地配置（工具生成）
+.postman/
+fix-*.js
+# 小程序运行期生成的主题缓存
+driving-school-miniapp/src/theme.json
+
+# Postman 工作区导出目录（工具生成，含本地环境/全局变量）
+postman/

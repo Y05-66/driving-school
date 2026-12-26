@@ -4,7 +4,7 @@
   支持历史对话续聊
 -->
 <template>
-  <view class="page">
+  <view class="page" :class="themeStore.themeClass">
     <!-- 自定义导航栏 -->
     <view class="nav-bar" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="nav-content">
@@ -175,6 +175,8 @@
 </template>
 
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref, onMounted, nextTick } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { useUserStore } from '../../store/user'
@@ -502,7 +504,7 @@ const formatMessageTime = (isoString) => {
 <style scoped>
 .page {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: var(--bg-page);
   display: flex;
   flex-direction: column;
 }
@@ -514,7 +516,7 @@ const formatMessageTime = (isoString) => {
   left: 0;
   right: 0;
   z-index: 100;
-  background: linear-gradient(135deg, #4A7DFF, #6B9BFF);
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
 }
 
 .nav-content {
@@ -535,13 +537,13 @@ const formatMessageTime = (isoString) => {
 
 .back-icon {
   font-size: 36rpx;
-  color: #fff;
+  color: var(--text-inverse);
 }
 
 .nav-title {
   font-size: 34rpx;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-inverse);
 }
 
 .history-text {
@@ -565,7 +567,7 @@ const formatMessageTime = (isoString) => {
 .history-panel {
   width: 70%;
   height: 100%;
-  background: #fff;
+  background: var(--bg-card);
   display: flex;
   flex-direction: column;
 }
@@ -575,14 +577,14 @@ const formatMessageTime = (isoString) => {
   align-items: center;
   justify-content: space-between;
   padding: 20rpx 30rpx;
-  border-bottom: 1rpx solid #eee;
+  border-bottom: 1rpx solid var(--border-light);
   padding-top: calc(20rpx + env(safe-area-inset-top));
 }
 
 .history-title {
   font-size: 30rpx;
   font-weight: 700;
-  color: #1a1a2e;
+  color: var(--text-primary);
 }
 
 .history-close {
@@ -595,7 +597,7 @@ const formatMessageTime = (isoString) => {
 
 .close-icon {
   font-size: 32rpx;
-  color: #999;
+  color: var(--text-muted);
 }
 
 .history-scroll {
@@ -609,13 +611,13 @@ const formatMessageTime = (isoString) => {
 
 .history-empty-text {
   font-size: 26rpx;
-  color: #999;
+  color: var(--text-muted);
 }
 
 .history-item {
   display: flex;
   align-items: center;
-  border-bottom: 1rpx solid #f5f5f5;
+  border-bottom: 1rpx solid var(--border-light);
 }
 
 .history-item-main {
@@ -625,7 +627,7 @@ const formatMessageTime = (isoString) => {
 }
 
 .history-item-main:active {
-  background: #f5f7fa;
+  background: var(--bg-page);
 }
 
 .history-item-delete {
@@ -636,17 +638,17 @@ const formatMessageTime = (isoString) => {
 }
 
 .history-item-delete:active {
-  background: #fee2e2;
+  background: var(--danger-bg);
 }
 
 .delete-icon {
   font-size: 28rpx;
-  color: #999;
+  color: var(--text-muted);
 }
 
 .history-item-text {
   font-size: 26rpx;
-  color: #333;
+  color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -655,7 +657,7 @@ const formatMessageTime = (isoString) => {
 
 .history-item-time {
   font-size: 22rpx;
-  color: #999;
+  color: var(--text-muted);
   margin-top: 6rpx;
   display: block;
 }
@@ -663,12 +665,12 @@ const formatMessageTime = (isoString) => {
 .history-footer {
   padding: 20rpx 30rpx;
   padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
-  border-top: 1rpx solid #eee;
+  border-top: 1rpx solid var(--border-light);
 }
 
 .new-chat-btn {
   height: 72rpx;
-  background: #4A7DFF;
+  background: var(--primary);
   border-radius: 36rpx;
   display: flex;
   align-items: center;
@@ -677,7 +679,7 @@ const formatMessageTime = (isoString) => {
 
 .new-chat-text {
   font-size: 28rpx;
-  color: #fff;
+  color: var(--text-inverse);
   font-weight: 600;
 }
 
@@ -701,13 +703,13 @@ const formatMessageTime = (isoString) => {
 .welcome-title {
   font-size: 36rpx;
   font-weight: 700;
-  color: #1a1a2e;
+  color: var(--text-primary);
   margin-bottom: 12rpx;
 }
 
 .welcome-desc {
   font-size: 26rpx;
-  color: #999;
+  color: var(--text-muted);
   margin-bottom: 40rpx;
 }
 
@@ -720,13 +722,13 @@ const formatMessageTime = (isoString) => {
 
 .suggestion-item {
   padding: 16rpx 24rpx;
-  background: #E8F0FE;
+  background: var(--primary-bg);
   border-radius: 30rpx;
 }
 
 .suggestion-text {
   font-size: 24rpx;
-  color: #4A7DFF;
+  color: var(--primary);
 }
 
 .message {
@@ -751,16 +753,16 @@ const formatMessageTime = (isoString) => {
 }
 
 .avatar.user {
-  background: #4A7DFF;
+  background: var(--primary);
 }
 
 .avatar.assistant {
-  background: #10b981;
+  background: var(--success);
 }
 
 .avatar-text {
   font-size: 24rpx;
-  color: #fff;
+  color: var(--text-inverse);
   font-weight: 600;
 }
 
@@ -777,12 +779,12 @@ const formatMessageTime = (isoString) => {
 }
 
 .bubble.user {
-  background: #4A7DFF;
+  background: var(--primary);
   border-top-right-radius: 8rpx;
 }
 
 .bubble.assistant {
-  background: #fff;
+  background: var(--bg-card);
   border-top-left-radius: 8rpx;
   box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
 }
@@ -793,16 +795,16 @@ const formatMessageTime = (isoString) => {
 }
 
 .bubble-text.user {
-  color: #fff;
+  color: var(--text-inverse);
 }
 
 .bubble-text.assistant {
-  color: #1a1a2e;
+  color: var(--text-primary);
 }
 
 .msg-time {
   font-size: 20rpx;
-  color: #bbb;
+  color: var(--text-muted);
   margin-top: 6rpx;
 }
 
@@ -824,7 +826,7 @@ const formatMessageTime = (isoString) => {
   width: 12rpx;
   height: 12rpx;
   border-radius: 50%;
-  background: #999;
+  background: var(--text-muted);
   animation: typing 1.4s infinite;
 }
 
@@ -845,8 +847,8 @@ const formatMessageTime = (isoString) => {
 .input-area {
   padding: 16rpx 30rpx;
   padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
-  background: #fff;
-  border-top: 1rpx solid #eee;
+  background: var(--bg-card);
+  border-top: 1rpx solid var(--border-light);
 }
 
 .model-bar {
@@ -863,34 +865,34 @@ const formatMessageTime = (isoString) => {
 .model-tag {
   display: inline-flex;
   padding: 6rpx 18rpx;
-  background: #f5f7fa;
+  background: var(--bg-page);
   border-radius: 20rpx;
   border: 2rpx solid transparent;
   flex-shrink: 0;
 }
 
 .model-tag.active {
-  background: #E8F0FE;
-  border-color: #4A7DFF;
+  background: var(--primary-bg);
+  border-color: var(--primary);
 }
 
 .model-tag-text {
   font-size: 22rpx;
-  color: #666;
+  color: var(--text-secondary);
 }
 
 .model-tag.active .model-tag-text {
-  color: #4A7DFF;
+  color: var(--primary);
   font-weight: 600;
 }
 
 .model-tag.custom {
-  background: #fff;
-  border: 2rpx dashed #ccc;
+  background: var(--bg-card);
+  border: 2rpx dashed var(--border);
 }
 
 .model-tag.custom .model-tag-text {
-  color: #999;
+  color: var(--text-muted);
 }
 
 /* 自定义模型弹窗 */
@@ -906,7 +908,7 @@ const formatMessageTime = (isoString) => {
 
 .custom-box {
   width: 600rpx;
-  background: #fff;
+  background: var(--bg-card);
   border-radius: 24rpx;
   padding: 40rpx;
 }
@@ -914,7 +916,7 @@ const formatMessageTime = (isoString) => {
 .custom-title {
   font-size: 30rpx;
   font-weight: 700;
-  color: #1a1a2e;
+  color: var(--text-primary);
   display: block;
   text-align: center;
   margin-bottom: 30rpx;
@@ -923,11 +925,11 @@ const formatMessageTime = (isoString) => {
 .custom-input {
   width: 100%;
   height: 80rpx;
-  background: #f5f7fa;
+  background: var(--bg-page);
   border-radius: 12rpx;
   padding: 0 24rpx;
   font-size: 28rpx;
-  border: 2rpx solid #e8ecf1;
+  border: 2rpx solid var(--border);
 }
 
 .custom-btns {
@@ -947,13 +949,13 @@ const formatMessageTime = (isoString) => {
 }
 
 .custom-btn.cancel {
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--info-bg);
+  color: var(--text-secondary);
 }
 
 .custom-btn.confirm {
-  background: #4A7DFF;
-  color: #fff;
+  background: var(--primary);
+  color: var(--text-inverse);
   font-weight: 600;
 }
 
@@ -966,7 +968,7 @@ const formatMessageTime = (isoString) => {
 .input-box {
   flex: 1;
   height: 72rpx;
-  background: #f5f7fa;
+  background: var(--bg-page);
   border-radius: 36rpx;
   padding: 0 28rpx;
   font-size: 28rpx;
@@ -975,7 +977,7 @@ const formatMessageTime = (isoString) => {
 .send-btn {
   width: 120rpx;
   height: 72rpx;
-  background: #4A7DFF;
+  background: var(--primary);
   border-radius: 36rpx;
   display: flex;
   align-items: center;
@@ -988,7 +990,7 @@ const formatMessageTime = (isoString) => {
 
 .send-text {
   font-size: 28rpx;
-  color: #fff;
+  color: var(--text-inverse);
   font-weight: 600;
 }
 </style>

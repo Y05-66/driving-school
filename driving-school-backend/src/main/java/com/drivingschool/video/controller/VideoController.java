@@ -29,6 +29,7 @@ public class VideoController {
      */
     @Operation(summary = "视频列表")
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF','COACH','STUDENT')")
     public R<PageResult<Video>> list(
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "20") Integer pageSize,
@@ -44,6 +45,7 @@ public class VideoController {
      */
     @Operation(summary = "视频详情")
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF','COACH','STUDENT')")
     public R<Video> detail(@PathVariable Long id) {
         return R.ok(videoService.getDetail(id));
     }
@@ -53,6 +55,7 @@ public class VideoController {
      */
     @Operation(summary = "视频分类")
     @GetMapping("/categories")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF','COACH','STUDENT')")
     public R<List<String>> categories(@RequestParam(required = false) String subject) {
         return R.ok(videoService.getCategories(subject));
     }

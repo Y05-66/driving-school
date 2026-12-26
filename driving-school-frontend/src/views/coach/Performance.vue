@@ -22,7 +22,7 @@
     <div class="stat-row">
       <!-- 平均通过率统计卡片 -->
       <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:#ecfdf5;color:#10b981">
+        <div class="mini-stat-icon" style="background:rgba(16,185,129,0.12);color:#10b981">
           <el-icon :size="18"><TrendCharts /></el-icon>
         </div>
         <div>
@@ -32,7 +32,7 @@
       </div>
       <!-- 平均评分统计卡片 -->
       <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:#fffbeb;color:#f59e0b">
+        <div class="mini-stat-icon" style="background:rgba(245,158,11,0.12);color:#f59e0b">
           <el-icon :size="18"><Star /></el-icon>
         </div>
         <div>
@@ -42,7 +42,7 @@
       </div>
       <!-- 总课时统计卡片 -->
       <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:#eef2ff;color:#6366f1">
+        <div class="mini-stat-icon" style="background:rgba(99,102,241,0.12);color:#818cf8">
           <el-icon :size="18"><Clock /></el-icon>
         </div>
         <div>
@@ -52,7 +52,7 @@
       </div>
       <!-- 综合得分最高统计卡片 -->
       <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:#fef2f2;color:#ef4444">
+        <div class="mini-stat-icon" style="background:rgba(239,68,68,0.12);color:#ef4444">
           <el-icon :size="18"><Trophy /></el-icon>
         </div>
         <div>
@@ -68,7 +68,7 @@
         <div class="card-header">
           <div class="card-title">
             <el-icon><DataAnalysis /></el-icon>
-            <span>教练绩效排名</span>
+            <span>{{ isCoach ? '我的绩效' : '教练绩效排名' }}</span>
           </div>
           <!-- 操作按钮组 -->
           <div class="header-actions">
@@ -106,12 +106,12 @@
       <!-- 绩效排名数据表格 -->
       <el-table :data="rankingList" stripe v-loading="loading" class="data-table">
         <!-- 排名列：前三名特殊样式 -->
-        <el-table-column label="排名" width="80" align="center">
+        <el-table-column v-if="!isCoach" label="排名" width="80" align="center">
           <template #default="{ row, $index }">
             <div class="rank-cell">
               <!-- 前三名显示奖牌图标 -->
               <el-icon v-if="$index === 0" :size="20" style="color:#f59e0b"><Medal /></el-icon>
-              <el-icon v-else-if="$index === 1" :size="20" style="color:#94a3b8"><Medal /></el-icon>
+              <el-icon v-else-if="$index === 1" :size="20" style="color:var(--text-secondary,#94a3b8)"><Medal /></el-icon>
               <el-icon v-else-if="$index === 2" :size="20" style="color:#cd7f32"><Medal /></el-icon>
               <span v-else class="rank-number">{{ $index + 1 }}</span>
             </div>
@@ -126,7 +126,7 @@
               </el-avatar>
               <div>
                 <div style="font-weight:500">{{ row.coachName }}</div>
-                <div style="font-size:11px;color:#94a3b8">{{ row.coachType || '-' }}</div>
+                <div style="font-size:11px;color:var(--text-secondary,#94a3b8)">{{ row.coachType || '-' }}</div>
               </div>
             </div>
           </template>
@@ -171,7 +171,7 @@
                 size="small"
               />
             </div>
-            <span v-else style="color:#94a3b8;font-size:13px">暂无评分</span>
+            <span v-else style="color:var(--text-secondary,#94a3b8);font-size:13px">暂无评分</span>
           </template>
         </el-table-column>
         <!-- 综合得分列 -->
@@ -196,7 +196,7 @@
       </el-table>
 
       <!-- 空数据提示 -->
-      <el-empty v-if="!loading && rankingList.length === 0" description="暂无绩效数据，请选择月份或计算月度绩效" />
+      <el-empty v-if="!loading && rankingList.length === 0" :description="isCoach ? '暂无本月绩效数据，请联系管理员计算月度绩效' : '暂无绩效数据，请选择月份或计算月度绩效'" />
     </el-card>
 
     <!-- ==================== 教练绩效详情对话框 ==================== -->
@@ -272,6 +272,7 @@ import { Star, Clock, Trophy, Cpu, Calendar, Refresh, Medal, View } from '@eleme
 const userStore = useUserStore()
 /** @description 当前用户角色 */
 const role = computed(() => userStore.userInfo.role)
+const isCoach = computed(() => role.value === 'COACH')
 
 // ========== 列表数据状态 ==========
 /** @description 表格数据加载状态 */
@@ -411,7 +412,9 @@ const handleCalculate = async () => {
 const showCoachDetail = async (row) => {
   try {
     const res = await getCoachPerformance(row.coachId)
-    detailData.value = res.data || row
+    // 接口返回的是该教练的绩效记录列表，取最新一条展示
+    const list = res.data || []
+    detailData.value = (Array.isArray(list) && list.length > 0 ? list[0] : list) || row
     detailVisible.value = true
   } catch {
     // 如果接口失败，使用列表中的数据
@@ -450,10 +453,10 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #fff;
+  background: var(--card-bg, #fff);
   border-radius: 10px;
   padding: 16px;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--border-color, #f1f5f9);
 }
 
 /* 统计图标容器：固定尺寸圆角方块 */
@@ -471,13 +474,13 @@ onMounted(() => {
 .mini-stat-value {
   font-size: 22px;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 
 /* 统计标签文字：小号灰色字体 */
 .mini-stat-label {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
   margin-top: 2px;
 }
 
@@ -507,7 +510,7 @@ onMounted(() => {
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 
 /* 头部操作按钮组 */
@@ -542,7 +545,7 @@ onMounted(() => {
 .rank-number {
   font-size: 16px;
   font-weight: 700;
-  color: #64748b;
+  color: var(--text-placeholder, #64748b);
 }
 
 /* 带头像的单元格布局 */
@@ -575,7 +578,7 @@ onMounted(() => {
 /* 得分单位 */
 .score-unit {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
 }
 
 /* 得分等级样式 */
@@ -601,7 +604,7 @@ onMounted(() => {
   align-items: center;
   gap: 16px;
   padding: 16px;
-  background: #f8fafc;
+  background: var(--main-bg, #f8fafc);
   border-radius: 8px;
 }
 
@@ -614,13 +617,13 @@ onMounted(() => {
 .coach-detail-name {
   font-size: 18px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 
 /* 教练详情元信息 */
 .coach-detail-meta {
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
   margin-top: 4px;
 }
 
@@ -640,7 +643,7 @@ onMounted(() => {
 /* 详情得分标签 */
 .detail-score-label {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
 }
 
 /* 详情底部说明 */

@@ -146,6 +146,29 @@ public class CoachStudentService {
     }
 
     /**
+     * 获取教练名下所有学员ID
+     * <p>
+     * 通过查询有效的分配记录(status=0)获取教练关联的学员ID列表，按学员ID去重。
+     * 用于教练角色的数据行级过滤（教练只能看到自己名下的学员）。
+     * </p>
+     *
+     * @param coachId 教练ID
+     * @return 学员ID列表，无学员时返回空列表
+     */
+    public List<Long> getStudentIdsByCoachId(Long coachId) {
+        List<CoachStudent> assignments = coachStudentMapper.selectList(
+                new LambdaQueryWrapper<CoachStudent>()
+                        .eq(CoachStudent::getCoachId, coachId)
+                        .eq(CoachStudent::getStatus, 0)
+                        .select(CoachStudent::getStudentId)
+                        .groupBy(CoachStudent::getStudentId)
+        );
+        return assignments.stream()
+                .map(CoachStudent::getStudentId)
+                .collect(Collectors.toList());
+    }
+
+    /**
      * 获取教练名下所有学员
      * <p>
      * 通过查询有效的分配记录(status=0)获取教练关联的学员ID列表，
@@ -156,16 +179,7 @@ public class CoachStudentService {
      * @return 学员列表，无学员时返回空列表
      */
     public List<Student> getStudentsByCoachId(Long coachId) {
-        List<CoachStudent> assignments = coachStudentMapper.selectList(
-                new LambdaQueryWrapper<CoachStudent>()
-                        .eq(CoachStudent::getCoachId, coachId)
-                        .eq(CoachStudent::getStatus, 0)
-                        .select(CoachStudent::getStudentId)
-                        .groupBy(CoachStudent::getStudentId)
-        );
-        List<Long> studentIds = assignments.stream()
-                .map(CoachStudent::getStudentId)
-                .collect(Collectors.toList());
+        List<Long> studentIds = getStudentIdsByCoachId(coachId);
         if (studentIds.isEmpty()) {
             return Collections.emptyList();
         }

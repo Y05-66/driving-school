@@ -16,7 +16,7 @@
           <el-avatar :size="32" :style="{ background: getAvatarColor(coach.name) }">{{ (coach.name||'?').charAt(0) }}</el-avatar>
           <div>
             <div style="font-weight:600;font-size:16px">{{ coach.name || '加载中' }}</div>
-            <div style="font-size:12px;color:#94a3b8">{{ coach.coachType }} · {{ coach.status===1?'在岗':coach.status===0?'休假':'离职' }}</div>
+            <div style="font-size:12px;color:var(--text-secondary,#94a3b8)">{{ coach.coachType }} · {{ coach.status===1?'在岗':coach.status===0?'休假':'离职' }}</div>
           </div>
         </div>
       </template>
@@ -55,7 +55,7 @@
           <div v-for="e in evaluations" :key="e.id" class="eval-item">
             <div class="eval-header">
               <el-rate :model-value="e.rating" disabled size="small" />
-              <span style="font-size:12px;color:#94a3b8">{{ e.createTime }}</span>
+              <span style="font-size:12px;color:var(--text-secondary,#94a3b8)">{{ e.createTime }}</span>
             </div>
             <p class="eval-content">{{ e.content || '该学员未填写评价内容' }}</p>
           </div>
@@ -110,10 +110,10 @@ onMounted(async () => {
 /* 主内容卡片 */
 .main-card { border-radius: 12px; }
 .main-card :deep(.el-card__header) { padding: 16px 20px; }
-.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #1e293b; }
+.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text-color, #1e293b); }
 /* 评价项样式 */
-.eval-item { padding: 14px 0; border-bottom: 1px solid #f1f5f9; }
+.eval-item { padding: 14px 0; border-bottom: 1px solid var(--border-color, #f1f5f9); }
 .eval-item:last-child { border-bottom: none; }
 .eval-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.eval-content { margin: 0; font-size: 13px; color: #64748b; line-height: 1.6; }
+.eval-content { margin: 0; font-size: 13px; color: var(--text-placeholder, #64748b); line-height: 1.6; }
 </style>

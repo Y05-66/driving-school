@@ -5,7 +5,7 @@
   - 状态：未开始（灰色）、进行中（紫色）、已完成（绿色）
 -->
 <template>
-  <view class="container">
+  <view class="container" :class="themeStore.themeClass">
     <view class="card">
       <text class="card-title">📚 我的学习进度</text>
 
@@ -43,6 +43,8 @@
 </template>
 
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref, onMounted } from 'vue'
 import { get } from '../../utils/request'
 
@@ -77,7 +79,7 @@ onMounted(async () => {
 /* 进度项 */
 .progress-item {
   padding: 24rpx 0;
-  border-bottom: 2rpx solid #f1f5f9;
+  border-bottom: 2rpx solid var(--border-light);
 }
 .progress-item:last-child { border-bottom: none; }
 
@@ -90,8 +92,8 @@ onMounted(async () => {
 }
 
 .progress-left { display: flex; align-items: center; gap: 12rpx; }
-.progress-name { font-size: 30rpx; font-weight: 600; color: #1e293b; }
-.progress-hours { font-size: 24rpx; color: #94a3b8; }
+.progress-name { font-size: 30rpx; font-weight: 600; color: var(--text-primary); }
+.progress-hours { font-size: 24rpx; color: var(--text-muted); }
 
 /* 状态标签 */
 .progress-status {
@@ -99,29 +101,29 @@ onMounted(async () => {
   padding: 4rpx 12rpx;
   border-radius: 16rpx;
 }
-.status-0 { background: #f1f5f9; color: #94a3b8; }  /* 未开始：灰色 */
-.status-1 { background: #eef2ff; color: #6366f1; }  /* 进行中：紫色 */
-.status-2 { background: #ecfdf5; color: #10b981; }  /* 已完成：绿色 */
+.status-0 { background: var(--info-bg); color: var(--text-muted); }  /* 未开始：灰色 */
+.status-1 { background: var(--indigo-bg); color: var(--indigo); }  /* 进行中：紫色 */
+.status-2 { background: var(--success-bg); color: var(--success); }  /* 已完成：绿色 */
 
 /* 进度条 */
 .progress-bar {
   height: 16rpx;
-  background: #f1f5f9;
+  background: var(--info-bg);
   border-radius: 8rpx;
   overflow: hidden;
   margin-bottom: 8rpx;
 }
 .progress-fill { height: 100%; border-radius: 8rpx; }
 /* 进行中：紫色渐变 */
-.fill-primary { background: linear-gradient(90deg, #6366f1, #818cf8); }
+.fill-primary { background: linear-gradient(90deg, var(--indigo), var(--indigo-light)); }
 /* 已完成：绿色渐变 */
-.fill-success { background: linear-gradient(90deg, #10b981, #34d399); }
+.fill-success { background: linear-gradient(90deg, var(--success), var(--success)); }
 
 /* 百分比文字 */
-.progress-percent { font-size: 22rpx; color: #64748b; }
+.progress-percent { font-size: 22rpx; color: var(--text-secondary); }
 
 /* 空状态 */
 .empty { text-align: center; padding: 60rpx 0; }
 .empty-icon { display: block; font-size: 80rpx; margin-bottom: 16rpx; }
-.empty-text { font-size: 28rpx; color: #94a3b8; }
+.empty-text { font-size: 28rpx; color: var(--text-muted); }
 </style>

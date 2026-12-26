@@ -42,7 +42,7 @@ npm run build                    # Production build
 
 No tests or linting configured in the frontend.
 
-**Theme system:** 6 preset themes (default/blue/green/orange/rose/dark) applied via CSS custom properties on `document.documentElement`. Managed by `src/store/theme.js` Pinia store, persisted to localStorage.
+**Theme system:** 3 modes — light / dark / follows-system (浅色 / 深色 / 跟随系统). Light & dark palettes are applied via CSS custom properties on `document.documentElement` (PC) or a `theme-dark` root class (miniapp). "Follows-system" registers a `matchMedia('(prefers-color-scheme: dark)')` change listener so the page live-syncs with the OS theme. Managed by `src/store/theme.js` Pinia store, persisted to localStorage (PC) / `uni.setStorageSync('theme-mode')` (miniapp). The miniapp also enables native dark-mode support via `manifest.json` (`mp-weixin.darkmode: true` + `themeLocation: "theme.json"`), with `src/theme.json` holding light/dark values for native NavigationBar/TabBar referenced from `pages.json`.
 
 ### Miniapp
 
@@ -134,7 +134,9 @@ uni-app (Vue 3 + Vite) targeting WeChat, Alipay, and Baidu mini-program platform
 - `src/store/user.js` — Pinia store with `uni.setStorageSync`/`getStorageSync`
 - `src/store/notification.js` — Unread notification count
 - `src/pages/` — Page components organized by domain
-- `src/pages.json` — uni-app page routes and tab bar config
+- `src/pages.json` — uni-app page routes and tab bar config (NavigationBar/TabBar colors reference theme.json variables)
+- `src/store/theme.js` — Theme mode (light/dark/system) Pinia store; `init()` on app launch, `setMode()` per switch
+- `src/theme.json` — Native light/dark palettes for NavigationBar/TabBar, enabled by `manifest.json` darkmode config
 
 **Tab bar** (5 tabs): 首页 (`pages/index/index`), 学车 (`pages/learn/index`), 预约 (`pages/booking/index`), 消息 (`pages/message/index`), 我的 (`pages/profile/index`). Additional non-tab pages: login, student progress, lesson list/book, exam list, practice/wrong questions, registration, coach schedule/students/lessons, video list/play, finance/payment, survey, reminder, notification list.
 

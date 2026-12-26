@@ -3,7 +3,7 @@
   功能：查看缴费记录、缴费详情
 -->
 <template>
-  <view class="container">
+  <view class="container" :class="themeStore.themeClass">
     <!-- 统计 -->
     <view class="summary-card">
       <view class="summary-item">
@@ -39,6 +39,8 @@
   </view>
 </template>
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref, computed, onMounted } from 'vue'
 import { get } from '../../utils/request'
 
@@ -67,29 +69,29 @@ onMounted(async () => {
 })
 </script>
 <style scoped>
-.container { padding: 24rpx; min-height: 100vh; background: #f5f7fa; }
+.container { padding: 24rpx; min-height: 100vh; background: var(--bg-page); }
 .summary-card {
-  background: linear-gradient(135deg, #6366f1, #818cf8); border-radius: 20rpx;
+  background: linear-gradient(135deg, var(--indigo), var(--indigo-light)); border-radius: 20rpx;
   padding: 36rpx; display: flex; align-items: center; margin-bottom: 24rpx;
 }
 .summary-item { flex: 1; text-align: center; }
-.summary-num { display: block; font-size: 40rpx; font-weight: 800; color: #fff; }
+.summary-num { display: block; font-size: 40rpx; font-weight: 800; color: var(--text-inverse); }
 .summary-label { display: block; font-size: 24rpx; color: rgba(255,255,255,0.8); margin-top: 4rpx; }
 .summary-divider { width: 2rpx; height: 60rpx; background: rgba(255,255,255,0.3); }
 .empty { text-align: center; padding: 80rpx 0; }
-.empty-text { font-size: 28rpx; color: #94a3b8; }
-.pay-card { background: #fff; border-radius: 16rpx; padding: 24rpx; margin-bottom: 16rpx; box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.04); }
+.empty-text { font-size: 28rpx; color: var(--text-muted); }
+.pay-card { background: var(--bg-card); border-radius: 16rpx; padding: 24rpx; margin-bottom: 16rpx; box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.04); }
 .pay-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12rpx; }
 .pay-type-tag { padding: 4rpx 14rpx; border-radius: 8rpx; }
-.type-1 { background: #eef2ff; } .type-1 .pay-type-text { color: #6366f1; }
-.type-2 { background: #fef2f2; } .type-2 .pay-type-text { color: #ef4444; }
-.type-3 { background: #fffbeb; } .type-3 .pay-type-text { color: #f59e0b; }
-.type-4 { background: #f1f5f9; } .type-4 .pay-type-text { color: #64748b; }
+.type-1 { background: var(--indigo-bg); } .type-1 .pay-type-text { color: var(--indigo); }
+.type-2 { background: var(--danger-bg); } .type-2 .pay-type-text { color: var(--danger); }
+.type-3 { background: var(--warning-bg); } .type-3 .pay-type-text { color: var(--warning); }
+.type-4 { background: var(--info-bg); } .type-4 .pay-type-text { color: var(--text-secondary); }
 .pay-type-text { font-size: 22rpx; font-weight: 600; }
-.pay-amount { font-size: 32rpx; font-weight: 800; color: #10b981; }
-.text-red { color: #ef4444; }
+.pay-amount { font-size: 32rpx; font-weight: 800; color: var(--success); }
+.text-red { color: var(--danger); }
 .pay-info { display: flex; gap: 24rpx; }
-.pay-info-item { font-size: 24rpx; color: #94a3b8; }
+.pay-info-item { font-size: 24rpx; color: var(--text-muted); }
 .pay-receipt { margin-top: 8rpx; }
-.receipt-text { font-size: 22rpx; color: #cbd5e1; }
+.receipt-text { font-size: 22rpx; color: var(--text-muted); }
 </style>

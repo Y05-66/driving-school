@@ -112,10 +112,11 @@ public class CoachController {
      * @param query 查询条件DTO，包含姓名、手机号、教练类型、状态及分页参数
      * @return 分页后的教练列表（PageResult格式）
      * @summary 查询教练列表
-     * @权限要求 无需特殊权限（登录即可访问）
+     * @权限要求 管理员（ADMIN）、前台（STAFF）、学员（STUDENT）
      */
     @Operation(summary = "教练列表")
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF','STUDENT')")
     public R<PageResult<Coach>> list(CoachQueryDTO query) {
         // 构建分页对象
         Page<Coach> page = new Page<>(query.getPageNum(), query.getPageSize());
@@ -134,10 +135,11 @@ public class CoachController {
      * @param id 教练ID（路径参数）
      * @return 教练的详细信息
      * @summary 查询教练详情
-     * @权限要求 无需特殊权限（登录即可访问）
+     * @权限要求 管理员（ADMIN）、前台（STAFF）
      */
     @Operation(summary = "教练详情")
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     public R<Coach> detail(@PathVariable Long id) {
         Coach coach = coachService.getById(id);
         if (coach == null) {
@@ -160,9 +162,9 @@ public class CoachController {
     @Operation(summary = "添加教练")
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
-    // @Valid 触发 Coach 实体上的 Jakarta Validation 注解校验，参数不合法时自动返回400
-    public R<Void> create(@Valid @RequestBody Coach coach) {
-        coachService.create(coach);
+    // @Valid 触发 CoachCreateDTO 上的 Jakarta Validation 注解校验，参数不合法时自动返回400
+    public R<Void> create(@Valid @RequestBody com.drivingschool.coach.dto.CoachCreateDTO dto) {
+        coachService.create(dto);
         return R.ok();
     }
 
@@ -236,6 +238,7 @@ public class CoachController {
      */
     @Operation(summary = "教练排班表")
     @GetMapping("/{id}/schedule")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     public R<List<com.drivingschool.course.entity.Lesson>> schedule(@PathVariable Long id) {
         return R.ok(lessonService.getByCoachId(id));
     }
@@ -253,6 +256,7 @@ public class CoachController {
      */
     @Operation(summary = "所带学员")
     @GetMapping("/{id}/students")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     public R<List<Student>> students(@PathVariable Long id) {
         return R.ok(coachStudentService.getStudentsByCoachId(id));
     }
@@ -378,10 +382,11 @@ public class CoachController {
      * @param pageSize 每页条数，默认10条
      * @return 分页后的教练评价列表（PageResult格式）
      * @summary 查询教练评价列表
-     * @权限要求 无需特殊权限（登录即可访问）
+     * @权限要求 管理员（ADMIN）、前台（STAFF）
      */
     @Operation(summary = "教练的评价列表")
     @GetMapping("/{id}/evaluations")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     public R<PageResult<CoachEvaluation>> evaluations(@PathVariable Long id,
                                                       @RequestParam(defaultValue = "1") int pageNum,
                                                       @RequestParam(defaultValue = "10") int pageSize) {

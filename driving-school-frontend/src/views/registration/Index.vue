@@ -8,7 +8,7 @@
     <!-- ==================== 统计卡片 ==================== -->
     <div class="stat-row">
       <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:#eef2ff;color:#6366f1">
+        <div class="mini-stat-icon" style="background:rgba(99,102,241,0.12);color:#818cf8">
           <el-icon :size="18"><Document /></el-icon>
         </div>
         <div>
@@ -17,7 +17,7 @@
         </div>
       </div>
       <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:#fffbeb;color:#f59e0b">
+        <div class="mini-stat-icon" style="background:rgba(245,158,11,0.12);color:#f59e0b">
           <el-icon :size="18"><Clock /></el-icon>
         </div>
         <div>
@@ -26,7 +26,7 @@
         </div>
       </div>
       <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:#ecfdf5;color:#10b981">
+        <div class="mini-stat-icon" style="background:rgba(16,185,129,0.12);color:#10b981">
           <el-icon :size="18"><CircleCheck /></el-icon>
         </div>
         <div>
@@ -35,7 +35,7 @@
         </div>
       </div>
       <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:#fef2f2;color:#ef4444">
+        <div class="mini-stat-icon" style="background:rgba(239,68,68,0.12);color:#ef4444">
           <el-icon :size="18"><CircleClose /></el-icon>
         </div>
         <div>

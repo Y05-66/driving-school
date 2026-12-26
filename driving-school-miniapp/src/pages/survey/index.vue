@@ -3,7 +3,7 @@
   功能：对教练进行评分和评价
 -->
 <template>
-  <view class="container">
+  <view class="container" :class="themeStore.themeClass">
     <view class="card form-card">
       <text class="card-title">📝 评价教练</text>
       <!-- 教练选择 -->
@@ -52,6 +52,8 @@
   </view>
 </template>
 <script setup>
+import { useThemeStore } from '../../store/theme'
+const themeStore = useThemeStore()
 import { ref, reactive, onMounted } from 'vue'
 import { get, post } from '../../utils/request'
 
@@ -139,26 +141,26 @@ onMounted(async () => {
 })
 </script>
 <style scoped>
-.container { padding: 24rpx; min-height: 100vh; background: #f5f7fa; }
-.card { background: #fff; border-radius: 20rpx; padding: 28rpx; box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.04); }
-.card-title { font-size: 30rpx; font-weight: 700; color: #1e293b; display: block; margin-bottom: 24rpx; }
+.container { padding: 24rpx; min-height: 100vh; background: var(--bg-page); }
+.card { background: var(--bg-card); border-radius: 20rpx; padding: 28rpx; box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.04); }
+.card-title { font-size: 30rpx; font-weight: 700; color: var(--text-primary); display: block; margin-bottom: 24rpx; }
 .form-item { margin-bottom: 28rpx; }
-.form-label { font-size: 26rpx; font-weight: 600; color: #475569; display: block; margin-bottom: 12rpx; }
-.picker-box { display: flex; justify-content: space-between; align-items: center; padding: 20rpx; background: #f8fafc; border-radius: 12rpx; border: 2rpx solid #e8ecf1; }
-.picker-text { font-size: 28rpx; color: #334155; }
-.picker-arrow { font-size: 24rpx; color: #94a3b8; }
+.form-label { font-size: 26rpx; font-weight: 600; color: var(--text-secondary); display: block; margin-bottom: 12rpx; }
+.picker-box { display: flex; justify-content: space-between; align-items: center; padding: 20rpx; background: var(--bg-input); border-radius: 12rpx; border: 2rpx solid var(--border); }
+.picker-text { font-size: 28rpx; color: var(--text-primary); }
+.picker-arrow { font-size: 24rpx; color: var(--text-muted); }
 .stars-row { display: flex; gap: 12rpx; }
-.star { font-size: 48rpx; color: #e2e8f0; transition: color 0.2s; }
-.star.active { color: #f59e0b; }
-.textarea { width: 100%; height: 160rpx; padding: 20rpx; background: #f8fafc; border-radius: 12rpx; border: 2rpx solid #e8ecf1; font-size: 28rpx; color: #334155; }
-.btn-submit { width: 100%; height: 88rpx; line-height: 88rpx; background: linear-gradient(135deg, #6366f1, #818cf8); color: #fff; font-size: 30rpx; font-weight: 600; border-radius: 16rpx; border: none; margin-top: 16rpx; }
+.star { font-size: 48rpx; color: var(--border); transition: color 0.2s; }
+.star.active { color: var(--warning); }
+.textarea { width: 100%; height: 160rpx; padding: 20rpx; background: var(--bg-input); border-radius: 12rpx; border: 2rpx solid var(--border); font-size: 28rpx; color: var(--text-primary); }
+.btn-submit { width: 100%; height: 88rpx; line-height: 88rpx; background: linear-gradient(135deg, var(--indigo), var(--indigo-light)); color: var(--text-inverse); font-size: 30rpx; font-weight: 600; border-radius: 16rpx; border: none; margin-top: 16rpx; }
 .empty-mini { text-align: center; padding: 40rpx 0; }
-.empty-mini-text { font-size: 26rpx; color: #94a3b8; }
-.survey-item { padding: 20rpx 0; border-bottom: 2rpx solid #f1f5f9; }
+.empty-mini-text { font-size: 26rpx; color: var(--text-muted); }
+.survey-item { padding: 20rpx 0; border-bottom: 2rpx solid var(--border-light); }
 .survey-item:last-child { border-bottom: none; }
 .survey-top { display: flex; justify-content: space-between; margin-bottom: 8rpx; }
-.survey-coach { font-size: 28rpx; font-weight: 600; color: #1e293b; }
-.survey-score { font-size: 28rpx; color: #f59e0b; font-weight: 700; }
-.survey-comment { font-size: 26rpx; color: #475569; line-height: 1.5; display: block; margin-bottom: 6rpx; }
-.survey-time { font-size: 22rpx; color: #94a3b8; }
+.survey-coach { font-size: 28rpx; font-weight: 600; color: var(--text-primary); }
+.survey-score { font-size: 28rpx; color: var(--warning); font-weight: 700; }
+.survey-comment { font-size: 26rpx; color: var(--text-secondary); line-height: 1.5; display: block; margin-bottom: 6rpx; }
+.survey-time { font-size: 22rpx; color: var(--text-muted); }
 </style>

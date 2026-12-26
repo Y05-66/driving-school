@@ -24,7 +24,7 @@
             <span>提醒管理</span>
           </div>
           <!-- 创建提醒按钮：仅管理员角色可见 -->
-          <el-button type="primary" @click="showAdd" v-if="['ADMIN'].includes(role)">
+          <el-button type="primary" @click="showAdd" v-if="['ADMIN','STAFF'].includes(role)">
             <el-icon><Plus /></el-icon>创建提醒
           </el-button>
         </div>
@@ -428,7 +428,7 @@ onMounted(fetchData)
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 
 /* 搜索栏布局：水平排列筛选项，支持换行 */
@@ -447,7 +447,7 @@ onMounted(fetchData)
 
 /* 提醒内容文字样式：灰色，限制最大宽度 */
 .content-text {
-  color: #64748b;
+  color: var(--text-placeholder, #64748b);
   font-size: 13px;
 }
 
@@ -461,13 +461,13 @@ onMounted(fetchData)
 /* 目标用户名文字样式 */
 .target-user {
   font-size: 13px;
-  color: #1e293b;
+  color: var(--text-color, #1e293b);
 }
 
 /* 目标角色文字样式 */
 .target-role {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
 }
 
 /* 分页栏布局：总数和分页按钮左右对齐 */
@@ -481,6 +481,6 @@ onMounted(fetchData)
 /* 总记录数文字样式 */
 .total-text {
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
 }
 </style>

@@ -64,11 +64,24 @@
         </el-table-column>
         <!-- 创建时间列 -->
         <el-table-column prop="createTime" label="创建时间" width="170" />
-        <!-- 操作列：重置密码、启用/禁用切换 -->
-        <el-table-column label="操作" width="200" fixed="right">
+        <!-- 业务绑定列：展示COACH/STUDENT账号关联的教练/学员实体 -->
+        <el-table-column label="业务绑定" width="130" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row.entityName" type="success" size="small" effect="plain">{{ row.entityName }}</el-tag>
+            <span v-else-if="row.role==='COACH'||row.role==='STUDENT'" style="color:#f59e0b;font-size:12px">未绑定</span>
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
+        <!-- 操作列：重置密码、绑定/解绑、启用/禁用切换 -->
+        <el-table-column label="操作" width="260" fixed="right">
           <template #default="{ row }">
             <!-- 重置密码按钮 -->
             <el-button link type="primary" size="small" @click="handleResetPwd(row)">重置密码</el-button>
+            <!-- 绑定/解绑按钮：仅COACH和STUDENT角色显示 -->
+            <template v-if="row.role==='COACH'||row.role==='STUDENT'">
+              <el-button v-if="row.entityId" link type="warning" size="small" @click="handleUnbind(row)">解绑</el-button>
+              <el-button v-else link type="primary" size="small" @click="openBind(row)">绑定</el-button>
+            </template>
             <!-- 启用/禁用切换按钮：当前启用则显示"禁用"，当前禁用则显示"启用" -->
             <el-button link :type="row.status===1?'danger':'success'" size="small" @click="toggleStatus(row)">
               {{ row.status===1?'禁用':'启用' }}
@@ -111,12 +124,33 @@
         <el-button type="primary" @click="submitAdd">确认添加</el-button>
       </template>
     </el-dialog>
+
+    <!-- 账号绑定对话框：将COACH/STUDENT账号关联到未绑定的教练/学员实体 -->
+    <el-dialog v-model="bindVisible" title="绑定业务实体" width="420" destroy-on-close>
+      <el-form label-width="90px">
+        <el-form-item label="账号">
+          <span>{{ bindUser?.username }}（{{ roleName(bindUser?.role) }}）</span>
+        </el-form-item>
+        <el-form-item label="选择实体">
+          <el-select v-model="bindEntityId" placeholder="请选择未绑定账号的教练/学员" style="width:100%" filterable>
+            <el-option v-for="item in bindCandidates" :key="item.id" :label="item.name" :value="item.id" />
+          </el-select>
+          <div v-if="!bindCandidates.length" style="color:var(--text-secondary,#94a3b8);font-size:12px;line-height:1.6;margin-top:4px">
+            当前没有可选实体。请先通过教练/学员管理页创建业务记录，或在创建账号时填写绑定信息。
+          </div>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="bindVisible=false">取消</el-button>
+        <el-button type="primary" :disabled="!bindEntityId" @click="submitBind">确认绑定</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { getUsers, createUser, resetPassword, updateUserStatus } from '../../api'
+import { getUsers, createUser, resetPassword, updateUserStatus, getBindCandidates, bindUserEntity, unbindUserEntity } from '../../api'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 // ========== 列表数据状态 ==========
@@ -243,6 +277,58 @@ const toggleStatus = async (row) => {
   } catch {}
 }
 
+// ========== 账号绑定业务实体 ==========
+/** 控制绑定对话框的显示/隐藏 */
+const bindVisible = ref(false)
+/** 当前要绑定的用户对象 */
+const bindUser = ref(null)
+/** 可绑定实体列表（未绑定账号的教练/学员） */
+const bindCandidates = ref([])
+/** 选中的业务实体ID */
+const bindEntityId = ref('')
+
+/**
+ * 打开账号绑定对话框
+ * 加载当前角色下未绑定账号的教练或学员列表供选择
+ * @param {Object} row - 当前用户行数据
+ */
+const openBind = async (row) => {
+  bindUser.value = row
+  bindEntityId.value = ''
+  bindVisible.value = true
+  bindCandidates.value = []
+  try {
+    const res = await getBindCandidates(row.role)
+    bindCandidates.value = res.data || []
+  } catch {}
+}
+
+/**
+ * 确认绑定：将账号与选中的业务实体建立关联
+ */
+const submitBind = async () => {
+  if (!bindEntityId.value) return
+  try {
+    await bindUserEntity(bindUser.value.id, bindEntityId.value)
+    ElMessage.success('绑定成功')
+    bindVisible.value = false
+    fetchData()
+  } catch {}
+}
+
+/**
+ * 解绑账号与业务实体的关联
+ * @param {Object} row - 当前用户行数据
+ */
+const handleUnbind = async (row) => {
+  try {
+    await ElMessageBox.confirm(`确定解除账号「${row.username}」与「${row.entityName}」的绑定吗？`, '确认解绑', { type: 'warning' })
+    await unbindUserEntity(row.id)
+    ElMessage.success('解绑成功')
+    fetchData()
+  } catch {}
+}
+
 // ========== 生命周期 ==========
 /** 组件挂载后自动加载用户列表数据 */
 onMounted(fetchData)
@@ -258,7 +344,7 @@ onMounted(fetchData)
 /* 卡片头部布局：标题和按钮左右对齐 */
 .card-header { display: flex; justify-content: space-between; align-items: center; }
 /* 卡片标题样式 */
-.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #1e293b; }
+.card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text-color, #1e293b); }
 /* 搜索栏布局：水平排列筛选项，支持换行 */
 .search-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
 /* 数据表格圆角 */
@@ -268,5 +354,5 @@ onMounted(fetchData)
 /* 分页栏布局 */
 .pagination-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
 /* 总记录数文字样式 */
-.total-text { font-size: 13px; color: #94a3b8; }
+.total-text { font-size: 13px; color: var(--text-secondary, #94a3b8); }
 </style>
