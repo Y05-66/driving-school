@@ -6,6 +6,18 @@
 
 本系统面向驾校日常运营管理，覆盖学员报名、培训预约、考试管理、学时签到、财务收费、分期付款、电子合同、教练绩效与排班、AI 智能助手、教学视频、学员档案附件、数据统计等核心业务流程。支持管理员（ADMIN）、前台（STAFF）、教练（COACH）、学员（STUDENT）四种角色的差异化权限控制，权限边界完全参照现实中驾校的业务分工设计。
 
+
+## 📸 界面展示
+
+| PC 管理后台 | PC 管理后台 |
+|:---:|:---:|
+| ![界面截图 1](docs/screenshots/screenshot-01.png) | ![界面截图 2](docs/screenshots/screenshot-02.png) |
+| ![界面截图 3](docs/screenshots/screenshot-03.png) | ![界面截图 4](docs/screenshots/screenshot-04.png) |
+| ![界面截图 5](docs/screenshots/screenshot-05.png) | ![界面截图 6](docs/screenshots/screenshot-06.png) |
+| ![界面截图 7](docs/screenshots/screenshot-07.png) | ![界面截图 8](docs/screenshots/screenshot-08.png) |
+
+> 📌 图片来源：`docs/screenshots/`，仅作界面效果展示。
+
 ## 🛠️ 技术栈
 
 ### 后端
